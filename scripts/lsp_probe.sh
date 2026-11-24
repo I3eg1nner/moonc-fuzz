@@ -59,8 +59,17 @@ def apply_edit(t, e):
     pre=''.join(ls[:sl])+ls[sl][:sc]
     post=''.join(ls[el:])[ec:] if el<len(ls) else ''
     return pre+e['newText']+post
-for e in edits: text=apply_edit(text,e)
-open(out,'w').write(text)
+# All LSP edits use original-document coordinates: apply in descending order.
+def off(line, ch):
+    ls = text.splitlines(keepends=True)
+    return sum(len(x) for x in ls[:line]) + ch
+spans=[]
+for e in edits:
+    r=e['range']; spans.append((off(r['start']['line'],r['start']['character']), off(r['end']['line'],r['end']['character']), e['newText']))
+body=text
+for a,b,n in sorted(spans, key=lambda x:x[0], reverse=True):
+    body=body[:a]+n+body[b:]
+open(out,'w').write(body)
 json.dump({'mode':mode,'file':path,'status':'ok','edits':edits,'range':rng,'out':out}, open(out+'.json','w'))
 p.kill()
 PY

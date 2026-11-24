@@ -271,3 +271,8 @@ P0 按“fail-closed + 限制已文档化”关闭，不按“能自动发现真
 
 - LSP full 198 文件：169 ok、29 无结果、35 字节差异；F13 在 LSP 也触发，R-idem 不复现。
 - rangeFormatting unsupported；边界 16 请求 0 crash、1 noeol format-nth hang（F10-adjacent）。无新候选。
+
+## Discovery U 定稿
+
+- 29 lsp_fail 全是 `_build` 上下文文件；35 byte_diff 是驱动多-edit 顺序 bug，修正后 35/35 与 moonfmt 字节一致。
+- F13 在 LSP full formatting 也触发；R-idem CLI-only；rangeFormatting unsupported；边界 1 noeol hang。

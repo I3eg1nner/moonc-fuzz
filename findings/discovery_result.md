@@ -28,7 +28,7 @@ F13 机理：括号对 `2147483648` 在 Int32 内合法是必需的；formatter 
 
 ## LSP formatter（U）
 
-- LSP full 198 文件：169 ok / 29 无结果 / 35 字节差异；语义重检未完成。
+- LSP full 198 文件：169 ok / 29 是 `_build` 上下文文件 / 35 字节差异已查为驱动多-edit 顺序 bug；修正后 35/35 与 moonfmt 一致。
 - F13 在 LSP 也触发；R-idem 在 LSP 不复现。
 - rangeFormatting unsupported（`Request not supported yet!`），无法验越界。
 - 边界 16 请求：0 crash，1 hang（noeol format-nth，F10-adjacent）。

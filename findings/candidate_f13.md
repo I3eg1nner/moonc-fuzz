@@ -75,3 +75,18 @@ fn main {
 - 与 1369 同 formatter 子系统，不同症状；本条是删除 INT_MIN 必需括号，
   独立条目。
 - 未提交上游。
+
+
+## LSP full formatting 复现
+
+```bash
+scripts/lsp_probe.sh full /tmp/lsp_f13.mbt /tmp/lsp_f13.out
+# 输出同样包含 println(--2147483648)
+moon check  # 4095
+```
+
+LSP 的 `textDocument/formatting` 与 CLI `moonfmt` 同触发 F13，影响面包含 LSP。
+R-idem 则只在 CLI `moonfmt` 复现，LSP full formatting 幂等，不扩到 LSP。
+
+机理观察：checker 接受 `-(-2147483648)`、拒绝 `--2147483648`，说明括号影响
+字面量合法性本身，值得上游注意；这不改变候选定性。

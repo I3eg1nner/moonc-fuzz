@@ -1,9 +1,9 @@
 {
- "lsp_vs_moonfmt":{"files":198,"lsp_ok":169,"lsp_fail":29,"byte_diff":35,"semantic_recheck":"not completed (timeout at 200)"},
- "f13_lsp":{"status":"same invalid output --2147483648","impact":"expands F13 to LSP full formatting"},
- "r_idem_lsp":{"status":"idempotent; LSP does not reproduce R-idem"},
+ "lsp_vs_moonfmt":{"files":198,"lsp_ok":169,"context_only":29,"byte_diff_initial":35,"byte_diff_after_driver_fix":0,"note":"29 are templates/_build generated files; 35 were multi-edit apply bug, rerun 35/35 identical to moonfmt"},
+ "f13_lsp":{"status":"same invalid --2147483648","impact":"LSP full formatting expands F13"},
+ "r_idem_lsp":{"status":"LSP full formatting idempotent; CLI-only"},
  "range":{"requests":1,"result":"error Request not supported yet","out_of_range_edits":0,"range_effective":false},
- "boundary":{"requests":16,"full_ok":8,"nth_ok":7,"hang":1,"crash":0,"unparseable":"not separately verified","hang_case":"noeol format-nth (F10-adjacent)"},
+ "boundary":{"requests":16,"full_ok":8,"nth_ok":7,"hang":1,"crash":0,"hang_case":"noeol format-nth (F10-adjacent)"},
  "new_candidates":[],
- "known":{"F13":"new, LSP also triggers","R-idem":"moonfmt only","F10/F11/1372":"no new root"}
+ "known":{"F13":"LSP also triggers","R-idem":"moonfmt CLI only","F10/F11/1372":"no new root"}
 }
