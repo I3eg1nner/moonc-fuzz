@@ -266,3 +266,8 @@ P0 按“fail-closed + 限制已文档化”关闭，不按“能自动发现真
 
 - R-idem 在 fmt2 稳定（5→6 行/38→39B），只多一个空行；普通 // 触发，/// /空行/属性不触发；197 不同症状。
 - 构造族 300：source_bad 90，合法 210，fmt/check/idem/stdout 全 0；token30 为已知规范化；无新候选。
+
+## Discovery U
+
+- LSP full 198 文件：169 ok、29 无结果、35 字节差异；F13 在 LSP 也触发，R-idem 不复现。
+- rangeFormatting unsupported；边界 16 请求 0 crash、1 noeol format-nth hang（F10-adjacent）。无新候选。

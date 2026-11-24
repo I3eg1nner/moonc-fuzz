@@ -26,9 +26,16 @@ F13 机理：括号对 `2147483648` 在 Int32 内合法是必需的；formatter 
 | 字面量族 | 300 程序 | 仅 F13 同族 |
 | 注释/转义 | 200 程序 | 0（token/idem 为规范化） |
 
-## 未测面
+## LSP formatter（U）
 
-- LSP `format-range` / `format-nth`；
+- LSP full 198 文件：169 ok / 29 无结果 / 35 字节差异；语义重检未完成。
+- F13 在 LSP 也触发；R-idem 在 LSP 不复现。
+- rangeFormatting unsupported（`Request not supported yet!`），无法验越界。
+- 边界 16 请求：0 crash，1 hang（noeol format-nth，F10-adjacent）。
+
+## 仍测面
+
+- LSP rangeFormatting（当前 unsupported）；
 - async/defer formatter；
 - 增量编译；
 - 旧版本矩阵。
