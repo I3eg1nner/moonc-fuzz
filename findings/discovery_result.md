@@ -27,6 +27,19 @@ F13 机理：括号对 `2147483648` 在 Int32 内合法是必需的；formatter 
 | 字面量族 | 300 程序 | 仅 F13 同族 |
 | 注释/转义 | 200 程序 | 0（token/idem 为规范化） |
 
+## 已测 / 未测
+
+| 已测 | 未测 |
+|---|---|
+| codegen 三面（真实编译 + 生成） | LSP format-range（unsupported） |
+| 第三方 400 包 | async/defer formatter |
+| 生成器 6 族（类型/语义/优先级/构造/字面量/注释） | 增量编译 |
+| LSP full-document / boundary / format-nth | |
+| 旧版本 × 新编译器 | |
+
+**总判断**：在本 pin 上，除 F13/R-idem 外，所有已测面都收敛到 415 根因族，
+无新根因。发现线已收敛，重开需新 oracle 面。
+
 ## LSP formatter（U）
 
 - LSP full 198 文件：169 ok / 29 是 `_build` 上下文文件 / 35 字节差异已查为驱动多-edit 顺序 bug；修正后 35/35 与 moonfmt 一致。
@@ -34,9 +47,8 @@ F13 机理：括号对 `2147483648` 在 Int32 内合法是必需的；formatter 
 - rangeFormatting unsupported（`Request not supported yet!`），无法验越界。
 - 边界 16 请求：0 crash，1 hang（noeol format-nth，F10-adjacent）。
 
-## 仍测面
+## 未测面
 
-- LSP rangeFormatting（当前 unsupported）；
+- LSP format-range（当前 unsupported）；
 - async/defer formatter；
-- 增量编译；
-- 旧版本矩阵。
+- 增量编译。

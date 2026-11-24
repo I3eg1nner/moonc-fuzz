@@ -5,11 +5,13 @@
 
 ## 1. 当前定位
 
-- **综合 6.8 / 10**：五轮独立复核对“证据质量 + 工程实现”的评分；
-- **成熟度 6.0 / 10**：距离成熟差分 fuzzer 的差距——覆盖域、oracle 独立性、
-  自动化闭环、资源/回归资产。
-- 两者都不是“缺陷发现数”评分。当前有 **2 个新确认 formatter 缺陷（F13 中、R-idem 低，未提交上游）**，另有已知 415 根因族；F13 边界是十进制 INT_MIN 嵌套一元负号，R-idem 是普通 `//` 开头导致二次 fmt 多一个空行且稳定，不是普遍 formatter 崩坏。最接近的
-  `min/-1` 经规范核对是 `allowed_impl_divergence`。
+- **已验证的差分/triage 平台**：accept 36/36、moon_test 387/387；
+- **2 个新确认 formatter 缺陷**：F13 中（十进制 INT_MIN 嵌套一元负号，
+  合法→E4095）、R-idem 低（普通 `//` 开头二次 fmt 多一个空行，稳定）；
+- F13/R-idem 均**未提交上游**；F13 已扩到 LSP full formatting，R-idem 仅 CLI；
+- 另有已知 415 根因族。
+- **发现线已收敛**：除 F13/R-idem 外，所有已测面都收敛到 415 根因族；不再
+  “继续扩量/正在发现”，重开需新 oracle 面。
 
 ## 2. 已验证能力（证据路径）
 
@@ -87,7 +89,7 @@ P0-3 接入：supervisor `--json-out`，子进程继承 stdout/stderr；run.sh �
 7. 用 headroom 指标（distinct T2/T3、time-to-threshold）重做 edge 实验，
    并强制 trace 完成率 ≥80% 才计收益（benchstat 已支持 invalid）。
 
-**D 未覆盖（E 继续）**
+**D 已覆盖（见 `discovery_result.md`；不再继续扩量）**
 
 - formatter：doc comment 内的 fenced code、极深泛型嵌套、trait impl 注释；
 - package：`moon.mod` 正例、F8/F9 保留 package 形状的变异；
@@ -280,4 +282,13 @@ P0 按“fail-closed + 限制已文档化”关闭，不按“能自动发现真
 ## Discovery W
 
 - 旧版本：attempted150、fetched121、failed29、buildable_both89、invalid1（aitne@0.4.19）；签名 `local.set|ref<-ref|identity` 同已知桶。
-- 旧版本密度 1/89 vs 最新 1/281；无新签名，不建议继续扩大旧版本。
+- 旧版本密度 1/89 vs 最新 1/281；无新签名，旧版本轴已饱和。
+
+## F13 最短上游材料
+
+- repro：`fn main { println(-(-2147483648)) }`
+- pin：`moon 0.1.20261104 (940aa18)` / `moonc v0.10.20+65efd5b93`
+- 预期：原始 check/run rc0；fmt 后 `Error [4095]`
+- 实际：`moonfmt`/LSP full 都输出 `println(--2147483648)`；3/3
+- 影响面：参数/字段/返回值/闭包/const/数组下标 6 上下文
+- 与 1369 区别：1369 是 unary plus `~+`，F13 是删 INT_MIN 必需括号
