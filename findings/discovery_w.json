@@ -1,0 +1,21 @@
+{
+  "attempted": 150,
+  "fetched": 121,
+  "failed": 29,
+  "wasm_ok": 90,
+  "js_ok": 90,
+  "buildable_both": 89,
+  "invalid_artifact": 1,
+  "invalid_total": 1,
+  "buckets": {
+    "local.set|ref<-ref|identity": 1
+  },
+  "invalid_pkgs": [
+    {
+      "pkg": "Arcelyth/aitne@0.4.19",
+      "signature": "local.set|ref<-ref|identity",
+      "first": "WebAssembly.Module(): Compiling function #659:\"_M0MP58Arcelyth5aitne3src8internal3any3Any7try_...\" failed: local.set[0] expected type (ref 284), found call of type (ref 431) @+70143"
+    }
+  ],
+  "test_compile_fail": 27
+}

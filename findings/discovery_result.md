@@ -19,6 +19,7 @@ F13 机理：括号对 `2147483648` 在 Int32 内合法是必需的；formatter 
 |---|---|---:|
 | codegen 三面（真实编译 + 生成） | 约 1000+ 真实编译、1150 生成程序 | 0 |
 | 第三方包扫描 | 400 模块 / 281 buildable | 0（仅 415/1051 已知） |
+| 旧版本 × 新编译器 | 121 fetched / 89 buildable / 1 invalid | 0（same identity bucket） |
 | 类型形状生成 | 600 程序 / 525 invalid | 0（全部 identity 桶） |
 | 合法语义生成 | 600 程序 / legal 550 | 0（legal discordant 0） |
 | 优先级/括号 | 400 程序 | 0 |

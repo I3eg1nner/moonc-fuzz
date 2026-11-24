@@ -276,3 +276,8 @@ P0 按“fail-closed + 限制已文档化”关闭，不按“能自动发现真
 
 - 29 lsp_fail 全是 `_build` 上下文文件；35 byte_diff 是驱动多-edit 顺序 bug，修正后 35/35 与 moonfmt 字节一致。
 - F13 在 LSP full formatting 也触发；R-idem CLI-only；rangeFormatting unsupported；边界 1 noeol hang。
+
+## Discovery W
+
+- 旧版本：attempted150、fetched121、failed29、buildable_both89、invalid1（aitne@0.4.19）；签名 `local.set|ref<-ref|identity` 同已知桶。
+- 旧版本密度 1/89 vs 最新 1/281；无新签名，不建议继续扩大旧版本。
