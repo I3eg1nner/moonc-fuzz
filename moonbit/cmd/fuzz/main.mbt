@@ -4261,6 +4261,23 @@ fn percent_arg(args : Array[String], i : Int32, name : String) -> Int32 {
 }
 
 ///|
+fn default_qemu() -> String {
+  match @env.get_env_var("QEMU") {
+    Some(v) => if v != "" { return v }
+    None => ()
+  }
+  let candidates = [
+    "/tmp/AFLplusplus/afl-qemu-trace",
+    "/usr/bin/qemu-x86_64-static",
+    "/usr/bin/qemu-x86_64",
+  ]
+  for c in candidates {
+    if @fs.path_exists(c) { return c }
+  }
+  "/tmp/AFLplusplus/afl-qemu-trace"
+}
+
+///|
 async fn main {
   let args = @env.args()
   let cwd = match @env.current_dir() {
@@ -4282,7 +4299,7 @@ async fn main {
     seed: 1UL,
     run_id: "",
     campaign: "default",
-    qemu: "/tmp/AFLplusplus/afl-qemu-trace",
+    qemu: default_qemu(),
     trace_t1: 0.20,
     trace_t2: 0.70,
     trace_t3: 0.10,

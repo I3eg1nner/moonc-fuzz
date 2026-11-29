@@ -8,7 +8,7 @@ OUT=/tmp/original_e2e_$$; mkdir -p "$OUT"
 cp -r "$ROOT/regressions/pkg_test_fail" "$OUT/seed"
 ( cd "$OUT/seed" && moon test --target js ) >"$OUT/base.out" 2>"$OUT/base.err"; BRC=$?
 baseline_clean=0; [ "$BRC" = 0 ] && baseline_clean=1
-timeout 35 "$BIN" --out "$OUT" --duration 20 --workers 1 \
+timeout 35 "$BIN" --out "$OUT" --duration 20 --workers 1 --seed-dir "$ROOT/templates" \
   --pkg-seed "$OUT/seed" --pkg-file lib_test.mbt \
   --pkg-argv "build --target js" --pkg-run-argv "test --target js" \
   >"$OUT/fuzz.out" 2>"$OUT/fuzz.err"

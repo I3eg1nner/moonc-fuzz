@@ -1,0 +1,75 @@
+# CI 干净环境修复（C1–C6）
+
+Date: 2026-11-29. Pin 不变，未 push、未发上游。
+
+## 复现环境
+
+```bash
+/tmp/pin        # release v0.1.0 pinned toolchain + node symlink
+/tmp/ci_home3
+# clean tree: only tracked files
+rm -rf /tmp/ci_verify && mkdir -p /tmp/ci_verify
+git ls-files -z | tar -cf /tmp/ci_tree.tar --null -T -
+tar -xf /tmp/ci_tree.tar -C /tmp/ci_verify
+env -i HOME=/tmp/ci_home3 MOON_HOME=/tmp/pin \
+  PATH=/tmp/pin/bin:/usr/local/bin:/usr/bin:/bin
+```
+
+修前失败集（干净树复现，与 CI 一致）：
+
+```
+issue_regress / original_config_e2e / invalid_wasm /
+supervisor_process_tree / fmt_f13 / stub_ice_triage /
+state_recovery（无 qemu）
+```
+
+## 修复
+
+| # | 根因 | 修法 |
+|---|---|---|
+| C1 | fuzz 默认只找 gitignore 的 `seeds*`，CI 没有 | e2e/invalid_wasm 加 `--seed-dir "$ROOT/templates"`；soak pool 加 templates 兜底 |
+| C2 | qemu 路径写死 `/tmp/AFLplusplus/...` | `default_qemu()` 读 `QEMU`，再探测 `/tmp`/`/usr/bin/qemu-x86_64(-static)`；pinned job 安装 qemu-user 并导出 QEMU |
+| C3 | `$HOME/.moon` 硬编码 | fmt_f13/stub/replay.py/issuecheck/curated 1347 改用 `${MOON_HOME:-$HOME/.moon}` |
+| C4 | 归档缺 `moonc-prove` | issuecheck 检测缺工具，emit `precondition_unavailable: tool missing: moonc-prove`，skipped |
+| C5 | `moon fmt --check` 工具链版本漂移 + formatter 已知缺陷 | 改 `Format (advisory)` + `continue-on-error: true` |
+| C6 | Ubuntu 26.04 `qemu-user-static` 虚拟包 | `qemu-user-static || qemu-user`，shell 变量取 `qemu-x86_64(-static)`，写 GITHUB_ENV，`test -x` |
+
+## 验证结果
+
+1. 干净树 build：
+
+```bash
+env ... moon -C moonbit build --target native   # rc0
+```
+
+2. pinned accept core：
+
+```json
+{"ok":true,"profile":"core","checks":33}
+```
+
+- `issue_regress` detail：`skipped: 8`，无 failed；
+- 1347 row：
+
+```json
+{"issue":1347,"status":"reproduced","detected":false,
+ "reason":"precondition_unavailable: tool missing: moonc-prove",
+ "evidence":"tool missing","rc":0}
+```
+
+- original_config_e2e/invalid_wasm/supervisor_process_tree/fmt_f13/stub_ice_triage 均 PASS。
+
+3. pinned soak：
+
+```csv
+epoch,seconds,maxrss_kb,it,t2_ok,coverage_adds,new_edges,stop_reason,sup_rc,incomplete,orphans
+1,5,547480,0,0,0,0,,0,0,0
+```
+
+4. `bash -n` 所有改动 sh、`python3 -m py_compile replay.py`：rc0。
+
+5. 本地 full accept：`ok=true, checks=36`。
+
+## 状态
+
+未 push；本地 commit 后等确认。

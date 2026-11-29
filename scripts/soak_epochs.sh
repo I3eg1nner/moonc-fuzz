@@ -33,7 +33,7 @@ POOL="$OUT/pool"
 if [ ! -d "$POOL" ]; then
   mkdir -p "$POOL"
   # Initial seeds: copy the .mbt files that the default campaign would load.
-  find "$ROOT/seeds" "$ROOT/seeds_real" "$ROOT/seeds_real2" -name '*.mbt' -size -12000c \
+  find "$ROOT/templates" "$ROOT/seeds" "$ROOT/seeds_real" "$ROOT/seeds_real2" -name '*.mbt' -size -12000c \
     -print0 2>/dev/null | xargs -0 -r cp -t "$POOL" 2>/dev/null || true
 fi
 echo "epoch,seconds,maxrss_kb,it,t2_ok,coverage_adds,new_edges,stop_reason,sup_rc,incomplete,orphans" > "$OUT/epochs.csv"

@@ -6,6 +6,7 @@
 # is detected and every fixed case matches its pin_expected assertion.
 set -uo pipefail
 export ROOT="${1:-/data/audit/mbtfuzz}"
+export MOON_LSP="${MOON_LSP:-${MOON_HOME:-$HOME/.moon}/bin/moon-lsp}"
 OUT="${2:-/tmp/issuecheck.jsonl}"
 SUMMARY="${3:-/tmp/issuecheck_summary.json}"
 CUR="$ROOT/issues/curated.json"
@@ -120,6 +121,10 @@ jq -c '.[]' "$CUR" | while IFS= read -r row; do
   esac
   if [[ "$HEAVY" == "0" && ("$issue" == "1366" || "$issue" == "1155") ]]; then
     emit "$issue" "$status" "$category" false "$oracle" "precondition_unavailable: heavy case; rerun issuecheck --heavy" "heavy case skipped by default" 0 >> "$OUT"
+    continue
+  fi
+  if echo "$cmd" | grep -q 'moonc-prove' && ! command -v moonc-prove >/dev/null 2>&1; then
+    emit "$issue" "$status" "$category" false "$oracle" "precondition_unavailable: tool missing: moonc-prove" "tool missing" 0 >> "$OUT"
     continue
   fi
   if [[ "$status" == "needs_old_toolchain" || "$status" == "unclear" || "$status" == "not_reproducible" ]]; then

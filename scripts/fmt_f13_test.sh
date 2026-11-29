@@ -1,7 +1,7 @@
 #!/bin/bash
 set -uo pipefail
 ROOT="${1:-/data/audit/mbtfuzz}"
-FMT="${MOONFMT:-$HOME/.moon/bin/moonfmt}"
+FMT="${MOONFMT:-${MOON_HOME:-$HOME/.moon}/bin/moonfmt}"
 OUT=/tmp/fmt_f13_$$; mkdir -p "$OUT"
 pass=0; fail=0; neg_ok=1
 run_case() {

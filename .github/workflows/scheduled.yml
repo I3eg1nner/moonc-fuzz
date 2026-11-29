@@ -34,7 +34,6 @@ jobs:
       TOOLCHAIN_SHA256: 4b1aee737cb004df8a220ae6d8fab69646a8a153d72ab969e56735cbae4bee4f
       TOOLCHAIN_ASSET: moonbit-0.1.20261104-linux-x86_64.tar.gz
       SEEDS_SHA256: 0a520a1c4a3dfc7bdb9f27ab6d7c1bc15e3ae81c798f47859a7af9b7994916c7
-      QEMU: /usr/bin/qemu-x86_64-static
       DURATION: "240"
     steps:
       - uses: actions/checkout@v4
@@ -42,9 +41,11 @@ jobs:
       - name: Install QEMU user-mode
         run: |
           sudo apt-get update
-          sudo apt-get install -y qemu-user-static
+          sudo apt-get install -y qemu-user-static || sudo apt-get install -y qemu-user
+          QEMU=$(command -v qemu-x86_64-static || command -v qemu-x86_64)
+          echo "QEMU=$QEMU" >> "$GITHUB_ENV"
           test -x "$QEMU"
-          $QEMU --version | tee qemu-version.txt
+          "$QEMU" --version | tee qemu-version.txt
           # QEMU is a distro package and can drift; the version is recorded and
           # compared against trace counts.  Set QEMU_VERSION_PREFIX to make a
           # mismatch fatal instead of informational.

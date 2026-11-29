@@ -1,7 +1,8 @@
 import json, os, select, subprocess, sys, time
 
 req = json.load(open(sys.argv[1]))
-p = subprocess.Popen([os.path.expanduser('~/.moon/bin/moon-lsp'), '--stdio'],
+lsp = os.environ.get('MOON_LSP') or os.path.join(os.environ.get('MOON_HOME', os.path.expanduser('~/.moon')), 'bin', 'moon-lsp')
+p = subprocess.Popen([lsp, '--stdio'],
                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
 
 def send(m):

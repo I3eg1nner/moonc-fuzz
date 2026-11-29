@@ -32,6 +32,14 @@ jobs:
           curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
 
+      - name: Install QEMU user-mode
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-user
+          QEMU=$(command -v qemu-x86_64-static || command -v qemu-x86_64)
+          echo "QEMU=$QEMU" >> "$GITHUB_ENV"
+          "$QEMU" --version
+
       - name: Show toolchain
         run: moon version --all
 
@@ -53,7 +61,10 @@ jobs:
         working-directory: moonbit
         run: moon test
 
-      - name: Format
+      - name: Format (advisory)
+        # Style drift across toolchain versions is expected, and the formatter
+        # has known bugs (F13).  Never block on formatting.
+        continue-on-error: true
         working-directory: moonbit
         run: moon fmt --check
 
