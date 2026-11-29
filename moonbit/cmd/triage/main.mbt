@@ -291,6 +291,17 @@ fn triage_status(
 }
 
 ///|
+async fn capture_version(exe : String, args : Array[String]) -> String {
+  let mut last = ""
+  for _ in 0..<3 {
+    let r = @exec.run(exe, args, "/tmp", 10000)
+    last = r.stdout.trim().to_owned()
+    if last != "" { return last }
+  }
+  last
+}
+
+///|
 async fn main {
   let args = @env.args()
   if args.contains("--help") || args.length() < 2 {
@@ -367,11 +378,24 @@ async fn main {
   let expected_err = @cluster.json_get_string(expected_json, "stderr")
   let expected_rc = @cluster.json_get_int(expected_json, "rc")
   let expected_sig = test_sig(expected_out, expected_err)
-  let saved_pin = @cluster.json_get_string(@stager.read_text(join(join(case_dir, "original"), "pin.json")), "pin_hash")
-  let moon_v = @exec.run(@stager.moon_path(), ["--version"], "/tmp", 5000).stdout.trim().to_owned()
-  let moonc_v = @exec.run(@stager.tool_path("moonc"), ["-v"], "/tmp", 5000).stdout.trim().to_owned()
+  let pin_text = @stager.read_text(join(join(case_dir, "original"), "pin.json"))
+  let saved_pin = @cluster.json_get_string(pin_text, "pin_hash")
+  let saved_moon_v = @cluster.json_get_string(pin_text, "moon_version")
+  let saved_moonc_v = @cluster.json_get_string(pin_text, "moonc_version")
+  let moon_v = capture_version(@stager.moon_path(), ["--version"])
+  let moonc_v = capture_version(@stager.tool_path("moonc"), ["-v"])
   let cur_pin = @corpus.sha1_hex(moon_v + "|" + moonc_v)
-  let pin_ok = !is_capsule || (saved_pin != "" && saved_pin == cur_pin)
+  let pin_state = if !is_capsule {
+    "ok"
+  } else if saved_pin == "" || saved_moon_v == "" || saved_moonc_v == "" ||
+    moon_v == "" || moonc_v == "" {
+    "unavailable"
+  } else if saved_pin == cur_pin {
+    "ok"
+  } else {
+    "refused"
+  }
+  let pin_ok = pin_state == "ok"
   let sigs : Array[String] = []
   let mut reproducible = 0
   let mut exact = 0
@@ -536,7 +560,17 @@ async fn main {
     minimize_required,
     minimised,
   )
-  let status = if !schema_ok { "schema_invalid" } else if !pin_ok { "pin_refused" } else if kind == "TEST_FAIL" && exact < 3 { "inconclusive" } else { status0 }
+  let status = if !schema_ok {
+    "schema_invalid"
+  } else if pin_state == "unavailable" {
+    "pin_unavailable"
+  } else if !pin_ok {
+    "pin_refused"
+  } else if kind == "TEST_FAIL" && exact < 3 {
+    "inconclusive"
+  } else {
+    status0
+  }
   // A confirmed witness must outlive the work directory.
   if status == "confirmed" {
     let cd = join(case_dir, "confirmed")
@@ -575,6 +609,11 @@ async fn main {
   b.write_string(
     ",\"control_clean\":" + (if control_clean { "true" } else { "false" }),
   )
+  b.write_string(",\"pin_state\":\"" + @corpus.json_escape(pin_state) + "\"")
+  b.write_string(",\"pin_saved\":\"" + @corpus.json_escape(saved_pin) + "\"")
+  b.write_string(",\"pin_current\":\"" + @corpus.json_escape(cur_pin) + "\"")
+  b.write_string(",\"moon_version\":\"" + @corpus.json_escape(moon_v) + "\"")
+  b.write_string(",\"moonc_version\":\"" + @corpus.json_escape(moonc_v) + "\"")
   b.write_string(",\"minimise\":\"" + minimise_note + "\"")
   b.write_string("}")
   println(b.to_string())

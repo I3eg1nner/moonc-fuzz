@@ -122,3 +122,44 @@ WKB = 205  (>100，仍能抓泄漏)
 ```
 
 `bash -n scripts/original_config_e2e.sh` rc0。
+
+## Z：pin 捕获非确定性 / fail-open
+
+CI 上 invalid_wasm 从 confirmed 变 pin_refused，根因是 pin 捕获抖动：
+
+- `moon --version` stdout 含二进制绝对路径，pin_hash 是整段 stdout 的
+  `sha1(moon_ver + "|" + moonc_ver)`；
+- 原来 `@exec.run(..., 5000)` 单次、无空输出检查；
+- 一侧空输出 → pin_refused；两侧都空 → `sha1("|"+moonc)` 相等 → 旧实现会
+  **confirmed**（fail-open）。
+
+修复：
+
+- triage/fuzz 本地 `capture_version`：最多 3 次、每次 10s、空输出重试；
+- triage 增加 `pin_state`：`ok / unavailable / refused`；
+  顺序 `schema_invalid → pin_unavailable → pin_refused → 其余`；
+- 输出 `pin_state/pin_saved/pin_current/moon_version/moonc_version`；
+- fuzz 捕获空 → `eprintln("pin_capture_unavailable")`、删除 witness、return false；
+- 哈希公式不变。
+
+控制组（pinned，`/tmp/z_*`）：
+
+| case | 操作 | 结果 |
+|---|---|---|
+| a | 415 正常 witness | `confirmed`, `pin_state=ok` |
+| b | tamper `pin_hash` | `pin_refused`, `refused` |
+| c | `MOON=/tmp/fake_moon_noversion`（exit0 无输出） | `pin_unavailable`, `unavailable` |
+| d | pin.json `moon_version=""`、`pin_hash=sha1("|"+真 moonc)` | `pin_unavailable`（旧实现会 confirmed） |
+| e | original_config_e2e pin_control | `pin_refused` |
+
+`invalid_wasm_test.sh`：positive timeout 90、负控 60；gate JSON 带
+`pin_state/pin_saved/pin_current/moon_version/moonc_version`。
+
+单跑：
+
+```json
+{"ok":1,"positive_status":"confirmed","pin_state":"ok",
+ "syntax_invalid_witness":0,"clean_invalid_witness":0}
+```
+
+e2e：`pin_control=pin_refused`。

@@ -2603,6 +2603,17 @@ fn test_assert_mutation(s : String) -> String {
 }
 
 ///|
+async fn capture_pin_version(exe : String, args : Array[String]) -> String {
+  let mut last = ""
+  for _ in 0..<3 {
+    let r = @exec.run(exe, args, "/tmp", 10000)
+    last = r.stdout.trim().to_owned()
+    if last != "" { return last }
+  }
+  last
+}
+
+///|
 async fn save_pkg_witness(
   cfg : Config,
   moon : String,
@@ -2651,8 +2662,13 @@ async fn save_pkg_witness(
   }
   let mod_src = @stager.read_text(join(wd, mod_rel))
   let pkg_src = @stager.read_text(join(wd, pkg_rel))
-  let moon_ver = @exec.run(moon, ["--version"], "/tmp", 5000).stdout.trim().to_owned()
-  let moonc_ver = @exec.run(@stager.tool_path("moonc"), ["-v"], "/tmp", 5000).stdout.trim().to_owned()
+  let moon_ver = capture_pin_version(moon, ["--version"])
+  let moonc_ver = capture_pin_version(@stager.tool_path("moonc"), ["-v"])
+  if moon_ver == "" || moonc_ver == "" {
+    eprintln("pin_capture_unavailable")
+    @stager.rm_rf(fd)
+    return false
+  }
   let pin = "{\"moon\":\"" + @stager.escape(moon) +
     "\",\"moonc\":\"" + @stager.escape(@stager.tool_path("moonc")) +
     "\",\"moon_version\":\"" + @stager.escape(moon_ver) +
