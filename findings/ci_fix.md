@@ -42,13 +42,24 @@ state_recovery（无 qemu）
 env ... moon -C moonbit build --target native   # rc0
 ```
 
-2. pinned accept core：
+2. pinned accept core（QEMU 不显式设，`default_qemu()` 探测 `/usr/bin/qemu-x86_64-static`）：
 
 ```json
 {"ok":true,"profile":"core","checks":33}
 ```
 
+JSON：`/tmp/ci_verify_accept.json`。
+
+显式 `QEMU=/usr/bin/qemu-x86_64-static` 再跑一次：
+
+```json
+{"ok":true,"profile":"core","checks":33}
+```
+
+JSON：`/tmp/ci_verify_accept_qemu.json`。两条路都过。
+
 - `issue_regress` detail：`skipped: 8`，无 failed；
+- `state_recovery`：epoch1/2 `owners=571`；
 - 1347 row：
 
 ```json
@@ -69,6 +80,9 @@ epoch,seconds,maxrss_kb,it,t2_ok,coverage_adds,new_edges,stop_reason,sup_rc,inco
 4. `bash -n` 所有改动 sh、`python3 -m py_compile replay.py`：rc0。
 
 5. 本地 full accept：`ok=true, checks=36`。
+
+QEMU 步骤已只放在 **pinned-evidence**（`Restore the frozen toolchain` 之后、
+`Build (pinned)` 之前）；latest-canary 不再安装 QEMU，只保留 `Format (advisory)`。
 
 ## 状态
 
