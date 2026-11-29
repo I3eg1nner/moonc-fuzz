@@ -8,7 +8,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 BIN="$ROOT/moonbit/_build/native/debug/build/cmd/fuzz/fuzz.exe"
 CAP="$ROOT/moonbit/_build/native/debug/build/cmd/capsule/capsule.exe"
 OUT=${1:-/tmp/stub_ice_triage}
-REAL_MOON_HOME=${REAL_MOON_HOME:-$HOME/.moon}
+REAL_MOON_HOME=${REAL_MOON_HOME:-${MOON_HOME:-$HOME/.moon}}
 [ -x "$BIN" ] || { echo "build fuzz first" >&2; exit 2; }
 rm -rf "$OUT"; mkdir -p "$OUT/home/bin" "$OUT/seeds_t1" "$OUT/seeds_t2"
 for t in moon moonfmt; do
