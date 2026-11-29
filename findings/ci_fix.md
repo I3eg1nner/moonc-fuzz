@@ -163,3 +163,22 @@ CI 上 invalid_wasm 从 confirmed 变 pin_refused，根因是 pin 捕获抖动�
 ```
 
 e2e：`pin_control=pin_refused`。
+
+## 验证结果
+
+观测事实，不含推断：
+
+- CI run `46289554789`：
+  - `latest-canary` success；
+  - `pinned-evidence` success；
+  - 下载 accept-core artifact：`ok=true`，`n=33`；
+  - `invalid_wasm` detail：`positive_status=confirmed`、`pin_state=ok`、
+    `pin_saved == pin_current == 6228c9da…`；
+  - `state_recovery` true；
+  - `original_config_e2e` true。
+- 每日 soak run `46290853426`：success。
+  - `QEMU=qemu-x86_64 version 10.2.1`；
+  - `soak.log`：`trace_completed=112`、`trace_accepted=4`、
+    `baseline_state=complete`、`baseline_complete=true`；
+  - `summary.json` 正常落盘。
+  - `trace_fail_other=13`（observed，不推断原因）。
