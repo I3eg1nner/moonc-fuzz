@@ -87,3 +87,38 @@ QEMU 步骤已只放在 **pinned-evidence**（`Restore the frozen toolchain` 之
 ## 状态
 
 未 push；本地 commit 后等确认。
+
+
+## Y：original_config_e2e witness 统计
+
+CI 唯一剩余失败不是产物泄漏，是 `du -sk` 块分配噪声：
+
+- witness 26 个文件/目录，`du -sb` 实际 7735 B；
+- CI ext4 每项 4K 块 → 26×4K = 104K；
+- 本地 overlayfs 记账 92K；
+- `no_build=1`，witness 内无 `_build`。
+
+修复：`scripts/original_config_e2e.sh` 改用
+
+```bash
+WKB=$(du -sb "$W" | awk '{print int($1/1024)+1}')
+```
+
+保留 `<100` 阈值。`du -sk` 会把小文件按块计，CI 触发假阳性；`_build` 泄漏仍是
+数百 KB 量级，阈值照样能抓。
+
+验证（pinned 环境，`/tmp/ci_verify2`）：
+
+```json
+{"ok":1,"witness_kb":7,"no_build":1,
+ "controls":4,"baseline_clean":1,"source_ne_baseline":1}
+```
+
+负控：26 文件小 witness + 200KB `_build/x`：
+
+```text
+du -sb = 209647
+WKB = 205  (>100，仍能抓泄漏)
+```
+
+`bash -n scripts/original_config_e2e.sh` rc0。

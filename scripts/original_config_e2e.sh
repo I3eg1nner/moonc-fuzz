@@ -19,7 +19,9 @@ if [ -z "$W" ] || [ ! -f "$W/meta.json" ]; then
   find "$OUT/findings" -maxdepth 3 -type d >&2; rm -rf "$OUT"; exit 1
 fi
 STAGE=$(jq -r '.stage' "$W/meta.json")
-WKB=$(du -sk "$W" | awk '{print $1}')
+# du -sk counts filesystem blocks; ext4 charges 4K even for a 1-byte file,
+# so many small witness files can falsely exceed 100K.  Use real bytes.
+WKB=$(du -sb "$W" | awk '{print int($1/1024)+1}')
 NO_BUILD=1; [ -d "$W/pkg/_build" ] || [ -d "$W/target" ] && NO_BUILD=0
 SRC_NE_BASE=0; cmp -s "$W/in.mbt" "$W/baseline.mbt" || SRC_NE_BASE=1
 tr() { timeout 120 "$TRI" --case "$1" --stage test --timeout-ms 30000 2>/dev/null; }
