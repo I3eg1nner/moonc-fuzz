@@ -1,0 +1,7 @@
+# Source: poc/f7_valtype_array_ice b04-int-plus-enum-int-payload
+# Command: moon run <b04>.mbt --target native
+# Pin: moon 0.1.20261104 / moonc v0.10.20+65efd5b93
+# Captured: 2026-11-13
+Oops, the compiler has encountered an unexpected situation.
+Error: Machine_error(kind=unsupported; who="Machine_of_clam_lower.lower_array_make"; message="uninitialized non-null GC ref arrays are not lowered"; function="@_M0MPB18UninitializedArray23unsafe__make__and__blit...EntryE")
+Compiler args: ...

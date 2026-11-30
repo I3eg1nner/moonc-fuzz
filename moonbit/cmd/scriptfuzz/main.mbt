@@ -49,6 +49,8 @@ async fn main {
   let mut only = ""
   let mut family = "grid"
   let mut keep = false
+  let mut classifier_fixture = ""
+  let mut classifier_selftest = false
   for i, a in args {
     if i == 0 {
       continue
@@ -63,7 +65,43 @@ async fn main {
       family = args[i + 1]
     } else if a == "--keep" {
       keep = true
+    } else if a == "--classifier-fixture" && i + 1 < args.length() {
+      classifier_fixture = args[i + 1]
+    } else if a == "--selftest-classifier" {
+      classifier_selftest = true
     }
+  }
+  if classifier_selftest {
+    let fixture = if classifier_fixture == "" {
+      "accept_fixtures/f7_0_10_20_b04.stderr"
+    } else {
+      classifier_fixture
+    }
+    let text = @stager.read_text(fixture)
+    if text == "" {
+      println("{\"classifier_defect\":false,\"error\":\"fixture missing\"}")
+      @env.exit(1)
+    }
+    let r : @exec.RunResult = {
+      rc: 1,
+      stdout: "",
+      stderr: text,
+      ms: 0L,
+      timed_out: false,
+      stdout_digest: "",
+      stdout_full_len: 0L,
+      stdout_truncated: false,
+    }
+    let sig = @stager.signature("run", r)
+    let hit = @stager.is_defect("run", r)
+    println(
+      "{\"classifier_defect\":" + (if hit { "true" } else { "false" }) +
+      ",\"signature\":\"" + @stager.escape(sig) + "\"}",
+    )
+    if !hit {
+      @env.exit(1)
+    }
+    return
   }
   if out == "" {
     usage()

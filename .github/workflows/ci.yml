@@ -3,13 +3,13 @@
 # `latest-canary` installs whatever upstream serves and asks "does the harness
 # still build on the newest toolchain?" - it is the forward-compat tripwire.
 #
-# `pinned-evidence` restores the frozen toolchain from the v0.1.0 release asset
+# `pinned-evidence` restores the frozen toolchain from the v0.2.0 release asset
 # and asks "do the acceptance gates still pass on the version every claim in
 # `findings/` is stated against?".  It cannot use the upstream installer:
 # cli.moonbitlang.com serves only `latest`, and every versioned path answers
 # 403.  That is why the toolchain is archived (findings/toolchain_archive.md).
 #
-# The pinned job runs `--profile core` (21 of 24 gates).  The three trace gates
+# The pinned job runs `--profile core` (33 gates).  The three trace gates
 # need `afl-qemu-trace` and a symbol table of the pinned `moonc`; they run
 # locally, and the JSON names them under `skipped` instead of dropping them.
 name: CI
@@ -66,8 +66,8 @@ jobs:
   pinned-evidence:
     runs-on: ubuntu-latest
     env:
-      TOOLCHAIN_SHA256: 4b1aee737cb004df8a220ae6d8fab69646a8a153d72ab969e56735cbae4bee4f
-      TOOLCHAIN_ASSET: moonbit-0.1.20261104-linux-x86_64.tar.gz
+      TOOLCHAIN_SHA256: 22e7ac334229ca4abca39d565e04839a6d7c890182945b17610108615a8213ce
+      TOOLCHAIN_ASSET: moonbit-0.1.20261126-linux-x86_64.tar.gz
     steps:
       - uses: actions/checkout@v4
 
@@ -81,7 +81,7 @@ jobs:
       - name: Restore the frozen toolchain
         run: |
           set -euo pipefail
-          url="https://github.com/I3eg1nner/moonc-fuzz/releases/download/v0.1.0/$TOOLCHAIN_ASSET"
+          url="https://github.com/I3eg1nner/moonc-fuzz/releases/download/v0.2.0/$TOOLCHAIN_ASSET"
           curl -fsSL -o "$RUNNER_TEMP/toolchain.tar.gz" "$url"
           echo "$TOOLCHAIN_SHA256  $RUNNER_TEMP/toolchain.tar.gz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/toolchain.tar.gz" -C "$MOON_HOME" --strip-components=1

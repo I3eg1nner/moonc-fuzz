@@ -3097,7 +3097,7 @@ async fn worker(
         wd,
         cfg.t2_timeout,
         max_output_bytes=1048576,
-        mem_mb=@stager.MOONC_AS_MB,
+        mem_mb=@stager.MOON_AS_MB,
       )
       if !rr.timed_out && rr.rc == 0 && deep_expected.length() > 0 &&
         lines_equal(rr.stdout, deep_expected) {

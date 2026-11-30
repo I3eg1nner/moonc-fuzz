@@ -169,3 +169,49 @@ F13/R-idem：1.0 仍复现；1372 fixed；1376 wedge；F2/F2b ERR[4064]。
 - size `227M`；sha256 `22e7ac334229ca4abca39d565e04839a6d7c890182945b17610108615a8213ce`
 - MANIFEST 含 `bin/moonc-prove`、`why3=present`；`bin/node` 已排除，bin 下无软链。
 - 恢复 `/tmp/restore10b` 后 accept core：`ok=true, checks=33`；`moonc-prove` 可执行；issuecheck 1347 proof true。
+
+## D2 最后三个缺口
+
+### f7 分类器正控
+
+- fixture：`accept_fixtures/f7_0_10_20_b04.stderr`，顶部记录源/命令/0.10.20 pin/捕获日期；含 `Oops, the compiler has encountered an unexpected situation.` 与
+  `Error: Machine_error(... lower_array_make ...)`。
+- `scriptfuzz --selftest-classifier --classifier-fixture ...`：
+  `{"classifier_defect":true,"signature":"crash|ICE|Machine_error(...lower_array_make...)"}`。
+- 负控：删掉 fixture 的 `Oops` 行后，同一命令输出
+  `{"classifier_defect":false,"signature":"fail/rc=#"}`, exit 1。
+- accept f7 断言 `classifier_defect:true` + `defects:0` + `cases:15` + `mismatches:0` + `control_failures:0`。
+- `scriptgen_test` 直接 `is_defect("run", rc=1 fixture)` 单测通过。
+
+### deep T3 / moon 调用
+
+- `fuzz:3095` deep T3 从 `MOONC_AS_MB` 改 `MOON_AS_MB`；1.0 `moon run wasm-gc` 派生子 moonrun，需 256G 软顶。
+- 全部 `@stager.moon_path()`：
+  - fuzz 2791/3095、semdiff 205/250、deepfuzz 395/421、sem3 460：`MOON_AS_MB`；
+  - fuzz 4670 / accept 939 / triage 387：版本捕获，不设 AS；
+  - seedfuzz / asem / capsule / scriptfuzz 运行：`run_isolated` 未设 mem（0=unlimited）；
+  - trace/collect 259：qemu 4096，保持。
+  确认没有第二个 <128G 的 moon 驱动。
+
+### soak_capped 软上限
+
+`prlimit --as=<bytes>:unlimited`；注释说明软顶约束 harness，子进程由 run_isolated 各自设置。
+`AS_MB=6144` 120s 实测：
+
+```json
+{"soak_rc":0,"trace_completed":16,"trace_failed":0,
+ "baseline_state":"complete","rss_mb":61}
+```
+
+无 `out of memory`。
+
+### 归档与恢复
+
+- v0.2.0 archive 见 `findings/toolchain_archive.md`；
+- 恢复 `/tmp/restore10b` accept core：`ok=true, checks=33`；
+- `moonc-prove` 可执行，1347 proof true。
+
+### 最终门
+
+`accept10`：`/tmp/rb10_accept10.json`, `ok=true, checks=33`, `git_head=unknown`（干净树无 `.git`）。
+旧 pin 36/36 仅历史。

@@ -92,3 +92,19 @@ test "boundary: 15 unique probes, no expected defect on 1.0" {
 }
 
 
+
+
+test "F7 0.10.20 link ICE stderr is classified defect" {
+  let r : @exec.RunResult = {
+    rc: 1,
+    stdout: "",
+    stderr: "Oops, the compiler has encountered an unexpected situation.\nError: Machine_error(kind=unsupported; who=\"Machine_of_clam_lower.lower_array_make\"; message=\"uninitialized non-null GC ref arrays are not lowered\")",
+    ms: 0L,
+    timed_out: false,
+    stdout_digest: "",
+    stdout_full_len: 0L,
+    stdout_truncated: false,
+  }
+  assert_true(@stager.is_defect("run", r))
+  assert_true(@stager.signature("run", r).contains("lower_array_make"))
+}

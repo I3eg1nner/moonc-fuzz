@@ -31,8 +31,8 @@ jobs:
   soak:
     runs-on: ubuntu-latest
     env:
-      TOOLCHAIN_SHA256: 4b1aee737cb004df8a220ae6d8fab69646a8a153d72ab969e56735cbae4bee4f
-      TOOLCHAIN_ASSET: moonbit-0.1.20261104-linux-x86_64.tar.gz
+      TOOLCHAIN_SHA256: 22e7ac334229ca4abca39d565e04839a6d7c890182945b17610108615a8213ce
+      TOOLCHAIN_ASSET: moonbit-0.1.20261126-linux-x86_64.tar.gz
       SEEDS_SHA256: 0a520a1c4a3dfc7bdb9f27ab6d7c1bc15e3ae81c798f47859a7af9b7994916c7
       DURATION: "240"
     steps:
@@ -59,7 +59,7 @@ jobs:
       - name: Restore the frozen toolchain
         run: |
           set -euo pipefail
-          url="https://github.com/I3eg1nner/moonc-fuzz/releases/download/v0.1.0/$TOOLCHAIN_ASSET"
+          url="https://github.com/I3eg1nner/moonc-fuzz/releases/download/v0.2.0/$TOOLCHAIN_ASSET"
           curl -fsSL -o "$RUNNER_TEMP/toolchain.tar.gz" "$url"
           echo "$TOOLCHAIN_SHA256  $RUNNER_TEMP/toolchain.tar.gz" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/moonbit-pin"

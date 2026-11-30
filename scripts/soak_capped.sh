@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Long bounded soak with an explicit memory top, in two layers:
 #
-#   prlimit --as=AS_MB   hard per-process address-space cap (kernel enforced)
+#   prlimit --as=AS_MB:unlimited   soft cap on the harness itself; children set
+#                                 their own AS (moon >=8G, moonrun >=128G)
 #   --rss-limit-mb RSS   in-harness soft stop: monitor crosses it, workers stop
 #                        accepting work, the campaign drains and writes summary
 #
@@ -29,7 +30,8 @@ rm -rf "$OUT"/*
 CSV="$OUT/monitor.csv"
 echo "ts,elapsed_s,rss_kb,cpu_ticks,files,bytes,stats_lines,trace_dropped" > "$CSV"
 
-prlimit --as=$((AS_MB * 1024 * 1024)) -- "$BIN" \
+# soft limit only: 1.0 moon/moonrun children must be able to raise their own cap.
+prlimit --as=$((AS_MB * 1024 * 1024)):unlimited -- "$BIN" \
   --root "$ROOT" --out "$OUT" --workers "$WORKERS" --duration "$DUR" \
   --mode mbt --body-only --seed "$SEED" --trace-max-mb 64 \
   --baseline-trace-max-mb "${BASELINE_MB:-256}" \

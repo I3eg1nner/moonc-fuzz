@@ -107,3 +107,14 @@ right place for a binary artifact.
 - It does not extend the evidence's life forever. If the compiler's *runtime*
   dependencies on this host change, the archive's binaries may stop working;
   the archive freezes the compiler, not the operating system.
+
+## v0.2.0 — 1.0 RC1 archive
+
+- Version: `moon 0.1.20261126 (ccd306a 2026-11-26)` /
+  `moonc v1.0.0-rc1+3c0520448 (2026-11-26)`
+- Asset: `moonbit-0.1.20261126-linux-x86_64.tar.gz`
+- Size: 227 MB
+- sha256: `22e7ac334229ca4abca39d565e04839a6d7c890182945b17610108615a8213ce`
+- Includes `bin/moonc-prove` and `lib/why3` (1347 proof gate).
+- Excludes the host-local `bin/node` symlink and all non-toolchain symlinks.
+- v0.1.0 numbers above are historical and unchanged.
