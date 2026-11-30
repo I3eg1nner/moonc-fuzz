@@ -131,7 +131,8 @@ async fn main {
   // pinned `moonc` symbol table).  It is meant for public CI, which can
   // restore the frozen toolchain but has no QEMU build; the skipped names are
   // printed in the JSON rather than silently dropped.
-  let host_trace = profile != "core"
+  let ci = profile == "ci"
+  let host_trace = profile != "core" && profile != "ci"
   let root = if pos.length() >= 1 {
     pos[0]
   } else {
@@ -149,6 +150,7 @@ async fn main {
   let moonc = toolchain_bin("moonc")
   let tag = @env.now().to_string()
   let results : Array[String] = []
+  let skipped : Array[String] = []
 
   // 1. Pinned toolchain.  Changing this must force a re-validation, not be
   // silently accepted as "latest".
@@ -161,8 +163,12 @@ async fn main {
   let moon = toolchain_bin("moon")
   // `moon test` does not build every cmd binary; the gate invokes
   // regress/diffprobe/trace2funcs/cov by path, so build the module first.
+  if !ci {
   let mb = @exec.run(moon, ["build", "--target", "native"], moonbit, 240000)
   results.push(check("moon_build", mb.rc == 0, "rc=" + mb.rc.to_string()))
+  } else { skipped.push("moon_build") }
+
+  if !ci {
   let mt = @exec.run(moon, ["test", "--target", "native"], moonbit, 180000)
   let mt_text = mt.stdout + mt.stderr
   results.push(
@@ -172,8 +178,13 @@ async fn main {
       "rc=" + mt.rc.to_string() + " " + mt_text.trim().to_owned(),
     ),
   )
+  } else { skipped.push("moon_test") }
+
+  if !ci {
   let mc = @exec.run(moon, ["check"], moonbit, 180000)
   results.push(check("moon_check", mc.rc == 0, "rc=" + mc.rc.to_string()))
+  } else { skipped.push("moon_check") }
+
 
   // 2. All known defects: regression runner must emit 12 ok rows and rc 0.
   let reg = @exec.run(
@@ -254,7 +265,7 @@ async fn main {
     root,
     5000,
   ).stdout.trim().to_owned()
-  if unmet != "" { println(unmet) }
+  if unmet != "" { eprintln(unmet) }
   let issue_ok = ic.rc == 0 && ic_sum.contains("\"sensitivity\": 1") &&
     ict.rc != 0
   results.push(
@@ -271,6 +282,7 @@ async fn main {
   // (F5 unary plus, F13 nested unary minus) must produce a defect; healthy
   // templates must produce none.
   let sf = join(bin, "cmd/seedfuzz/seedfuzz.exe")
+  if !ci {
   let f5 = @exec.run(
     sf,
     ["--out", "/tmp/mbtfuzz_accept_f5_" + tag, "--seed",
@@ -307,9 +319,12 @@ async fn main {
       " clean_rc=" + clean.rc.to_string() + " " + clean.stdout.trim().to_owned(),
     ),
   )
+  } else { skipped.push("formatter_sensitivity") }
+
 
   // 2a3. Package/moon.pkg oracle sensitivity.  F1 seed must produce a
   // pkg/sigsegv defect; a clean package must produce none.
+  if !ci {
   let pkgpos = @exec.run(
     sf,
     ["--out", "/tmp/mbtfuzz_accept_pkgpos_" + tag, "--seed",
@@ -343,9 +358,12 @@ async fn main {
       " pos_rc=" + pkgpos.rc.to_string() + " neg_rc=" + pkgneg.rc.to_string(),
     ),
   )
+  } else { skipped.push("package_sensitivity") }
+
 
   // 2a4. must-reject sensitivity: every positive must be rejected, every
   // healthy control accepted, and the missing-trait-import control rejected.
+  if !ci {
   let mr = @exec.run(
     "bash",
     [join(root, "scripts/must_reject.sh"), root,
@@ -372,8 +390,11 @@ async fn main {
       mr_ctl.to_string() + " rc=" + mr.rc.to_string(),
     ),
   )
+  } else { skipped.push("must_reject_sensitivity") }
+
 
   // 2a5. attribute/diagnostic family: at least 100 attribute combinations.
+  if !ci {
   let at = @exec.run(
     "bash",
     [join(root, "scripts/attribute_check.sh"), root,
@@ -394,8 +415,11 @@ async fn main {
       at_missing.to_string() + " rc=" + at.rc.to_string(),
     ),
   )
+  } else { skipped.push("attribute_sensitivity") }
+
 
   // 2a6. Checkpoint kill -9 / resume / quarantine.
+  if !ci {
   let sr = @exec.run(
     "bash",
     [join(root, "scripts/state_recovery_test.sh"), root],
@@ -409,8 +433,11 @@ async fn main {
     sr_out.contains("\"quarantine_ok\": 1") &&
     sr_out.contains("\"no_inject_ok\": 1")
   results.push(check("state_recovery", sr_ok, sr_out))
+  } else { skipped.push("state_recovery") }
+
 
   // 2a8. Behavior-only TEST_FAIL e2e: real campaign + 3 controls.
+  if !ci {
   let e2e = @exec.run(
     "bash",
     [join(root, "scripts/original_config_e2e.sh"), root],
@@ -435,6 +462,8 @@ async fn main {
     e2e_out.contains("\"witness_kb\": ") &&
     e2e_out.contains("\"no_build\": 1")
   results.push(check("original_config_e2e", e2e_ok, e2e_out))
+  } else { skipped.push("original_config_e2e") }
+
 
   // 2a8b. INVALID_WASM oracle: 415 positive, syntax/clean negatives.
   let iw = @exec.run(
@@ -452,6 +481,7 @@ async fn main {
   results.push(check("invalid_wasm", iw_ok, iw_out))
 
   // 2a8c. Process-tree/exit propagation and real soak wrapper.
+  if !ci {
   let spt = @exec.run(
     "bash",
     [join(root, "scripts/supervisor_process_tree_test.sh"), root],
@@ -462,8 +492,11 @@ async fn main {
   let spt_ok = spt.rc == 0 && spt_out.contains("\"ok\": 1") &&
     spt_out.contains("\"b\":") && spt_out.contains("\"soak\":")
   results.push(check("supervisor_process_tree", spt_ok, spt_out))
+  } else { skipped.push("supervisor_process_tree") }
+
 
   // 2a9. Portable supervisor aggregate RSS/proc/deadline and cancellation.
+  if !ci {
   let ac = @exec.run(
     "bash",
     [join(root, "scripts/aggregate_cancel_test.sh"), root],
@@ -478,6 +511,8 @@ async fn main {
     ac_out.contains("\"negative_incomplete\": 0") &&
     ac_out.contains("setsid_escape") && ac_out.contains("unsupported")
   results.push(check("aggregate_cancel", ac_ok, ac_out))
+  } else { skipped.push("aggregate_cancel") }
+
 
   // 2a11. F13 formatter regression: valid source must stay reparsable.
   let f13 = @exec.run(
@@ -493,6 +528,7 @@ async fn main {
   results.push(check("fmt_f13", f13_ok, f13_out))
 
   // 2a10. sem3 five-matrix backend fault injection.
+  if !ci {
   let sm = @exec.run(
     "bash",
     [join(root, "scripts/sem3_matrix_test.sh"), root],
@@ -505,6 +541,8 @@ async fn main {
     sm_out.contains("\"C\"") && sm_out.contains("\"D\"") &&
     sm_out.contains("\"E\"")
   results.push(check("sem3_observation", sm_ok, sm_out))
+  } else { skipped.push("sem3_observation") }
+
 
   // 2b. LSP defect gate.  Separately named on purpose: it asserts that F10,
   // F11 and F12 *still reproduce*, so an upstream fix must fail this check
@@ -565,6 +603,7 @@ async fn main {
   // honest: every registered oracle must fire on an injected defect shape and
   // stay silent on controls.  It is cheap and pure, so it runs before the
   // expensive stages and blocks them if a classifier went blind.
+  if !ci {
   let oa = @exec.run(
     join(bin, "cmd/oracleaudit/oracleaudit.exe"),
     [],
@@ -583,6 +622,8 @@ async fn main {
     "rc=" + oa.rc.to_string() + " " + oa.stdout
   }
   results.push(check("oracle_sensitivity", oa_ok, oa_detail))
+  } else { skipped.push("oracle_sensitivity") }
+
 
   // 2c2. False positives on a real compile corpus.  `oraclestat` builds eight
   // known-good programs and eight deliberately broken ones; any finding there
@@ -590,6 +631,7 @@ async fn main {
   // gate is deliberately small: it is a regression net for the classifiers,
   // not the statistical measurement (that is `findings/methodology.md`).
   let os_json = "/tmp/mbtfuzz_accept_oraclestat_" + tag + ".json"
+  if !ci {
   let os = @exec.run(
     join(bin, "cmd/oraclestat/oraclestat.exe"),
     [
@@ -619,6 +661,8 @@ async fn main {
     "rc=" + os.rc.to_string() + " " + os_text
   }
   results.push(check("oracle_fpr", os_ok, os_detail))
+  } else { skipped.push("oracle_fpr") }
+
 
   // 2d. Reduction witness.  Runs the minimizer end to end on the smallest
   // real link-time ICE we have (F9): the reduced witness must re-verify and
@@ -688,6 +732,7 @@ async fn main {
   // catches a miscompile with a clean exit.  wasm-gc and native only: the js
   // backend's constant folder gives `0.0 / 0.0` the opposite NaN sign, which is
   // a documented divergence, not a defect (see findings/semantic_diff.md).
+  if !ci {
   let sem = @exec.run(
     join(bin, "cmd/semdiff/semdiff.exe"),
     ["--out", "/tmp/mbtfuzz_accept_sem.jsonl", "--targets", "wasm-gc,native"],
@@ -703,11 +748,14 @@ async fn main {
     sem.stdout.contains("\"inconclusive\":0") &&
     sem.stdout.contains("\"skipped\":0")
   results.push(check("semantic_diff", sem_ok, sem.stdout.trim().to_owned()))
+  } else { skipped.push("semantic_diff") }
+
 
   // 2g2. The differential's decision function is a table of counterexamples
   // that runs without a compiler: two timeouts, two signals, two build
   // failures, a missing target, an empty corpus.  This is the gate for the
   // class of false pass that used to make "both hung" look like agreement.
+  if !ci {
   let sc = @exec.run(
     join(bin, "cmd/semdiff/semdiff.exe"),
     ["--self-test"],
@@ -716,11 +764,14 @@ async fn main {
   )
   let sc_ok = sc.rc == 0 && sc.stdout.contains("\"ok\":true")
   results.push(check("semdiff_selfcheck", sc_ok, sc.stdout.trim().to_owned()))
+  } else { skipped.push("semdiff_selfcheck") }
+
 
   // 2g3. Deep funnel.  Type-valid IR programs go through a dedicated T2 queue
   // and then a T3 run whose output must equal the reference interpreter's.  A
   // pipeline that builds but never produces checked output fails here; the
   // 30-minute measurement is in findings/deep_funnel.md.
+  if !ci {
   let df = @exec.run(
     join(bin, "cmd/deepfuzz/deepfuzz.exe"),
     [
@@ -743,10 +794,13 @@ async fn main {
     df.stdout.contains("\"t3_matched\":12") &&
     df.stdout.contains("\"t3_mismatch\":0")
   results.push(check("deep_funnel", df_ok, df.stdout.trim().to_owned()))
+  } else { skipped.push("deep_funnel") }
+
 
   // 2g4. Triage controls: a known witness must be classified `known` (3/3)
   // and two fake candidates (valid program, timeout-only) must not be
   // promoted.  This is the gate for the candidate -> confirmed rule.
+  if !ci {
   let tri = @exec.run(
     "/bin/bash",
     [
@@ -758,9 +812,12 @@ async fn main {
   )
   let tri_ok = tri.rc == 0 && tri.stdout.contains("triage selftest: ok")
   results.push(check("triage_controls", tri_ok, tri.stdout.trim().to_owned()))
+  } else { skipped.push("triage_controls") }
+
 
   // 2g5. The same triage rules through the campaign's --triage-only path:
   // one known witness, one benign candidate, one timeout-only candidate.
+  if !ci {
   let tce = @exec.run(
     "/bin/bash",
     [
@@ -773,10 +830,13 @@ async fn main {
   let tce_ok = tce.rc == 0 &&
     tce.stdout.contains("triage campaign selftest: ok")
   results.push(check("triage_campaign", tce_ok, tce.stdout.trim().to_owned()))
+  } else { skipped.push("triage_campaign") }
+
 
   // 2g6. Formatter clustering end to end: three sources with the same
   // formatter failure must produce exactly one REPARSE directory.  The old
   // signature hashed the source, so this was three.
+  if !ci {
   let fmtc = @exec.run(
     "/bin/bash",
     [
@@ -788,9 +848,12 @@ async fn main {
   )
   let fmtc_ok = fmtc.rc == 0 && fmtc.stdout.contains("fmt cluster selftest: ok")
   results.push(check("fmt_cluster", fmtc_ok, fmtc.stdout.trim().to_owned()))
+  } else { skipped.push("fmt_cluster") }
+
 
   // 2g7. Unknown-witness promotion through a stub compiler: a real save_crash
   // plus triage must reach confirmed for an ICE outside the known table.
+  if !ci {
   let st = @exec.run(
     "/bin/bash",
     [
@@ -802,6 +865,8 @@ async fn main {
   )
   let st_ok = st.rc == 0 && st.stdout.contains("stub triage: ok")
   results.push(check("stub_ice_triage", st_ok, st.stdout.trim().to_owned()))
+  } else { skipped.push("stub_ice_triage") }
+
 
   // 3. Trace gates: exact JSON on a frozen trace, then real end-to-end QEMU
   // parity against a Python-golden function set.  These two need host tools
@@ -891,6 +956,7 @@ async fn main {
   }
 
   // 4. Coverage set algebra on frozen fixtures.
+  if !ci {
   let cv = @exec.run(
     join(bin, "cmd/cov/cov.exe"),
     [
@@ -908,6 +974,8 @@ async fn main {
       cv.stdout.trim().to_owned(),
     ),
   )
+  } else { skipped.push("cov_union") }
+
 
   // 5. Differential oracle on all runnable templates: each must reach run on
   // both backends and agree.  Agreement is necessary, not sufficient.
@@ -966,9 +1034,17 @@ async fn main {
   b.write_string(",\"tree_dirty\":" + (if gd != "" { "true" } else { "false" }))
   b.write_string(",\"moon_version\":\"" + @stager.escape(mv) + "\"")
   b.write_string(",\"moonc_version\":\"" + @stager.escape(mcv) + "\"")
-  b.write_string(",\"skipped\":[")
   if !host_trace {
-    b.write_string("\"trace_exact\",\"trace_real_f4\",\"negative_control\"")
+    skipped.push("trace_exact")
+    skipped.push("trace_real_f4")
+    skipped.push("negative_control")
+  }
+  b.write_string(",\"skipped\":[")
+  let mut sf = true
+  for x in skipped {
+    if !sf { b.write_string(",") }
+    sf = false
+    b.write_string("\"" + @stager.escape(x) + "\"")
   }
   b.write_string("]")
   b.write_string(",\"checks\":[")

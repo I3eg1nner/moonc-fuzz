@@ -182,3 +182,16 @@ e2e：`pin_control=pin_refused`。
     `baseline_state=complete`、`baseline_complete=true`；
   - `summary.json` 正常落盘。
   - `trace_fail_other=13`（observed，不推断原因）。
+
+
+## A: accept --profile ci
+
+- 11 conclusion gates: toolchain_pinned, regressions_13, issue_regress,
+  invalid_wasm, f7_boundary, fmt_f13, lsp_regress_6, lsp_negative,
+  oracle_templates, reduce_witness, seed_repro.
+- 25 non-ci gates added to JSON `skipped` by name; core/full unchanged.
+- `host_trace` false for `ci` as well as `core`.
+- `ci.yml` pinned job uses `--profile ci`; QEMU install removed; scheduled keeps it.
+- clean tree + restored v0.2.0 toolchain + system node:
+  `ok=true, checks=11, skipped=25`, wall **213s (3m33s)**.
+- previous core run: 13m27s / 33 gates.

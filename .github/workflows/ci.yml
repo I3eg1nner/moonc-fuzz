@@ -9,7 +9,7 @@
 # cli.moonbitlang.com serves only `latest`, and every versioned path answers
 # 403.  That is why the toolchain is archived (findings/toolchain_archive.md).
 #
-# The pinned job runs `--profile core` (33 gates).  The three trace gates
+# The pinned job runs `--profile ci` (11 gates).  The three trace gates
 # need `afl-qemu-trace` and a symbol table of the pinned `moonc`; they run
 # locally, and the JSON names them under `skipped` instead of dropping them.
 name: CI
@@ -87,14 +87,6 @@ jobs:
           tar -xzf "$RUNNER_TEMP/toolchain.tar.gz" -C "$MOON_HOME" --strip-components=1
           echo "$MOON_HOME/bin" >> "$GITHUB_PATH"
 
-      - name: Install QEMU user-mode
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y qemu-user
-          QEMU=$(command -v qemu-x86_64-static || command -v qemu-x86_64)
-          echo "QEMU=$QEMU" >> "$GITHUB_ENV"
-          "$QEMU" --version
-
       - name: Show toolchain
         run: moon version --all
 
@@ -110,7 +102,7 @@ jobs:
           # `set -e` abort before the report is printed.
           set +e
           ./moonbit/_build/native/debug/build/cmd/accept/accept.exe "$GITHUB_WORKSPACE" \
-            --profile core > out/accept.json
+            --profile ci > out/accept.json
           accept_rc=$?
           set -e
           echo "accept rc=$accept_rc"

@@ -215,3 +215,8 @@ F13/R-idem：1.0 仍复现；1372 fixed；1376 wedge；F2/F2b ERR[4064]。
 
 `accept10`：`/tmp/rb10_accept10.json`, `ok=true, checks=33`, `git_head=unknown`（干净树无 `.git`）。
 旧 pin 36/36 仅历史。
+
+## A/C
+
+- `accept --profile ci` (typo fixed below) 11 gates, 25 skipped, local wall 213s; old core 13m27s/33.
+- ci.yml pinned uses ci; QEMU removed; local clean+archive `ok=true, checks=11`.
