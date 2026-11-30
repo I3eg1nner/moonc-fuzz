@@ -203,3 +203,16 @@ e2e：`pin_control=pin_refused`。
 - 1347 命令已从 `issues/curated.json` 与 `oracle_cases/miscompile/1347/case.json` 删除 `-all-pkgs`；emit-only 不需要。
 - 归档工具链 + 干净 HOME：1347 rc0 且输出 BUG。
 - `issue_regress` nondet 现在只统计“断言未命中”的行；`precondition_unavailable` 单列 `skipped=`，1366 不再算 nondet。
+
+## D2 CI 绿
+
+- run `46464456829`: latest-canary success, pinned-evidence success；
+  - created 16:39:44Z, updated 16:43:30Z（总 226s / 3m46s）；
+  - pinned 3m42s；
+  - accept-core artifact: `ok=true, profile=ci, n=11, skipped=25`,
+    `git_head=3c386fcf0508b2217c739f250ecd084300ad15fb`。
+- 1347 去 `-all-pkgs` 后 CI 通过；nondet 不再含 1366（skipped）。
+- 本地 clean+archive `--profile ci`: `ok=true, checks=11, skipped=25`, 216s。
+- 旧 core: 13m27s / 33；瘦身后 ~3m46。
+- **scheduled soak `46465511345` 仍失败**：`no successful T2 build`，summary
+  `t2_ok=0`, `trace_completed=113`, `baseline_state=complete`；未在本轮修复。
