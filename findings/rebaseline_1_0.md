@@ -124,8 +124,29 @@ fake backend 2048 未动。
 | 1372 | false | old stdout expectation; replay fixed |
 
 1.0 pkg TEST_FAIL：`confirmed=1`, `infra_errors=0`, no BUILD_FAIL.
-415 campaign：`INVALID_WASM`, `confirmed`, `pin_state=ok`, `pin_saved==pin_current`.
+415 campaign：`INVALID_WASM`, `known` (415 known table), `pin_state=ok`, `pin_saved==pin_current`.
 
 F13/R-idem：1.0 仍复现；1372 fixed；1376 wedge；F2/F2b ERR[4064]。
 
 > supervisor 早前以无 `-o` 调用得出的“已修”结论作废；本次用 `moonfmt -o` 观测。
+
+
+## Phase C 最终矩阵（1.0 accept5）
+
+`/tmp/rb10_accept5.json`：`ok=true, checks=33`。
+
+| gate | 旧行为 | 1.0 行为 | 处理 | 正控 |
+|---|---|---|---|---|
+| toolchain_pinned | 0.10.20 | `v1.0.0-rc1+3c0520448` | pin 字符串更新 | 版本存在 |
+| regressions_13 | F2 ICE | F2/F2b ERR `[4064]` | expect ERR；13 行 | F2/F2b 仍报错 |
+| issue_regress | 15 reproduced/13 L1 | 11 reproduced/10 L1; 19 fixed/18 | curated 迁移；1322 实测 rc0 记 fixed | sensitivity=1 |
+| lsp_regress_6 | F10 hang | F10-fixed RESPONSE，F11/F12 仍 hang | 1372 case 翻转为正常返回 | 6 cases+1 summary |
+| must_reject | negative_bad=1 | 0 after `#derive(Eq)` modern fixture | t_05_struct 现代化 | 360 positives |
+| f7_boundary | 7 expected defects | 0 defects, mismatches 0 | scriptgen 期望改 false；15 cases | 边界不重现缺陷 |
+| reduce_witness | F9 baseline crash | f6_min verified/published/baseline=crash|ICE | 用例换 f6_min | verified=true |
+| triage_controls | F2 known | 415 INVALID_WASM known 3/3 | 415 capsule + known table | 两负控不 confirmed |
+| triage_campaign | F2 emit | 415 known: triaged3/known1/confirmed0/inconclusive2 | selftest 用 415 | known=1 |
+| oracle_templates | 05 derive(Show) | `#derive(Eq)` modern | 模板现代化 | n=25 |
+| invalid_wasm | 415 | INVALID_WASM known, pin_state=ok | 415 known table | syntax/clean 0 |
+
+> 旧 pin 36/36 仅作历史，不再作为 CI 门；1.0 accept 33/33 为当前门。

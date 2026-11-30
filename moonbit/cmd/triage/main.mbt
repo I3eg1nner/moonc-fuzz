@@ -92,6 +92,7 @@ fn known_match(sig : String) -> String? {
     ("Request not supported yet", "F10"),
     ("-32602", "F11"),
     ("-32601", "F11"),
+    ("INVALID_WASM", "415"),
   ]
   for entry in table {
     let (needle, id) = entry
@@ -529,7 +530,7 @@ async fn main {
     None => ()
   }
   let first = if sigs.length() > 0 { sigs[0] } else { "" }
-  let known = known_match(first_err)
+  let known = known_match(first)
   let known_some = match known {
     Some(_) => true
     None => false

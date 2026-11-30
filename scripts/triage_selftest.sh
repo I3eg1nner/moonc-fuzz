@@ -9,13 +9,21 @@
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 BIN="$ROOT/moonbit/_build/native/debug/build/cmd/triage/triage.exe"
+FUZZ="$ROOT/moonbit/_build/native/debug/build/cmd/fuzz/fuzz.exe"
 OUT=${1:-/tmp/triage_selftest}
 [ -x "$BIN" ] || { echo "build triage first" >&2; exit 2; }
 rm -rf "$OUT"; mkdir -p "$OUT/pos-known" "$OUT/neg-valid" "$OUT/neg-timeout"
 
-f2=$(find "$ROOT/poc/f2_lex_escape_ice" -name '*.mbt' | head -1)
-cp "$f2" "$OUT/pos-known/in.mbt"
-printf '{"stage":"build","kind":"ICE","signature":"crash|ICE|Invalid_argument(\\"Char.chr\\")|known=F2"}\n' > "$OUT/pos-known/meta.json"
+# Positive: 415 capsule (INVALID_WASM), produced by the real campaign.
+timeout 90 "$FUZZ" --out "$OUT/poscam" --duration 20 --workers 1 \
+  --seed-dir "$ROOT/templates" --pkg-seed "$ROOT/oracle_cases/miscompile/415" \
+  --pkg-file main.mbt --pkg-argv "build --target wasm-gc" \
+  --pkg-run-argv "test --target wasm-gc" >/dev/null 2>&1
+W=$(find "$OUT/poscam" -type d -path '*/INVALID_WASM/*/original' | head -1 | xargs -r dirname)
+[ -n "$W" ] || { echo 'triage selftest: no 415 INVALID_WASM witness' >&2; exit 1; }
+for f in in.mbt meta.json capsule.json baseline.mbt pkg original; do
+  [ -e "$W/$f" ] && cp -r "$W/$f" "$OUT/pos-known/"
+done
 printf 'fn main {\n  println("ok")\n}\n' > "$OUT/neg-valid/in.mbt"
 printf 'fn main {\n  while true {\n    ()\n  }\n}\n' > "$OUT/neg-timeout/in.mbt"
 

@@ -11,11 +11,18 @@ BIN="$ROOT/moonbit/_build/native/debug/build/cmd/fuzz/fuzz.exe"
 OUT=${1:-/tmp/triage_campaign_selftest}
 [ -x "$BIN" ] || { echo "build fuzz first" >&2; exit 2; }
 rm -rf "$OUT"; mkdir -p "$OUT"
-# Positive control through the real save path: --emit-selftest-finding calls
-# @corpus.save_finding with the cluster signature, so the fixture is produced
-# by the same writer the campaign uses.
-"$BIN" --root "$ROOT" --emit-selftest-finding "$OUT" > "$OUT/emit.json"
-
+# Positive control through the real campaign: 415 INVALID_WASM capsule.
+timeout 60 "$BIN" --out "$OUT" --duration 20 --workers 1 \
+  --seed-dir "$ROOT/templates" --pkg-seed "$ROOT/oracle_cases/miscompile/415" \
+  --pkg-file main.mbt --pkg-argv "build --target wasm-gc" \
+  --pkg-run-argv "test --target wasm-gc" >/dev/null 2>&1
+W=$(find "$OUT" -type d -path '*/INVALID_WASM/*/original' | head -1 | xargs -r dirname)
+[ -n "$W" ] || { echo 'campaign selftest: no 415 INVALID_WASM witness' >&2; exit 1; }
+# collapse to a single known finding directory
+mkdir -p "$OUT/findings/build/INVALID_WASM/known415"
+for f in in.mbt meta.json capsule.json baseline.mbt pkg original; do
+  [ -e "$W/$f" ] && cp -r "$W/$f" "$OUT/findings/build/INVALID_WASM/known415/"
+done
 mkdir -p "$OUT/findings/build/ICE/benign" "$OUT/findings/build/HANG/to"
 printf 'fn main {\n  println("ok")\n}\n' > "$OUT/findings/build/ICE/benign/in.mbt"
 printf '{"stage":"build","kind":"ICE","status":"candidate"}\n' > "$OUT/findings/build/ICE/benign/meta.json"

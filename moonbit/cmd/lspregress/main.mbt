@@ -398,10 +398,10 @@ fn case_spec(
 fn build_cases() -> Array[CaseSpec] {
   [
     case_spec(
-      "F10-hang",
-      Hang,
+      "F10-fixed",
+      ResponseContains(2, "newText"),
       FormatNth("fn f() -> Unit {\n  ()\n}"),
-      "defect",
+      "control",
     ),
     case_spec(
       "F10-control",

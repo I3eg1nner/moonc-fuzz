@@ -180,8 +180,8 @@ async fn main {
       args: ["check"],
       cwd: join(root, "poc/f2_lex_escape_ice"),
       timeout_ms: 90000,
-      expect: "ICE",
-      needle: "Invalid_argument(\"Char.chr\")",
+      expect: "ERR",
+      needle: "[4064]",
       pre: "clean_build",
     },
     {
@@ -221,8 +221,8 @@ async fn main {
       ],
       cwd: join(root, "poc/f2b_zwsp_escape_t2_ice"),
       timeout_ms: 15000,
-      expect: "ICE",
-      needle: "Char.chr",
+      expect: "ERR",
+      needle: "",
       pre: "",
     },
     {

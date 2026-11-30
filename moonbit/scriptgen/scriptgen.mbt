@@ -206,11 +206,11 @@ pub fn boundary_cases() -> Array[BoundaryCase] {
     ),
     boundary(
       "b04-int-plus-enum-int-payload", "enum K {\n  A(Int)\n}\n\n#valtype\nstruct E {\n  id : Int\n  k : K\n}\n\nfn main {\n  let xs : Array[E] = []\n  xs.push({ id: 0, k: K::A(0) })\n  println(xs.length())\n}\n",
-      true, "two fields, one payload enum: the minimal witness",
+      false, "two fields, one payload enum: the minimal witness",
     ),
     boundary(
       "b05-string-plus-enum", "enum K {\n  A(Int)\n}\n\n#valtype\nstruct E {\n  s : String\n  k : K\n}\n\nfn main {\n  let xs : Array[E] = []\n  xs.push({ s: \"x\", k: K::A(0) })\n  println(xs.length())\n}\n",
-      true, "the other GC field type does not change the outcome",
+      false, "the other GC field type does not change the outcome",
     ),
     boundary(
       "b06-enum-nullary", "enum K {\n  A\n}\n\n#valtype\nstruct E {\n  id : Int\n  k : K\n}\n\nfn main {\n  let xs : Array[E] = []\n  xs.push({ id: 0, k: K::A })\n  println(xs.length())\n}\n",
@@ -226,7 +226,7 @@ pub fn boundary_cases() -> Array[BoundaryCase] {
     ),
     boundary(
       "b09-two-enums", "enum K {\n  A(Int)\n}\n\n#valtype\nstruct E {\n  k : K\n  j : K\n}\n\nfn main {\n  let xs : Array[E] = []\n  xs.push({ k: K::A(0), j: K::A(1) })\n  println(xs.length())\n}\n",
-      true, "no scalar field needed, only a non-null GC ref and two fields",
+      false, "no scalar field needed, only a non-null GC ref and two fields",
     ),
     boundary(
       "b11-two-variant-enum-string", "enum K {\n  A\n  B(String)\n}\n\n#valtype\nstruct E {\n  id : Int\n  k : K\n}\n\nfn main {\n  let xs : Array[E] = []\n  xs.push({ id: 0, k: K::B(\"x\") })\n  println(xs.length())\n}\n",
@@ -238,19 +238,19 @@ pub fn boundary_cases() -> Array[BoundaryCase] {
     ),
     boundary(
       "b13-payload-first-two-variant", "enum K {\n  A(Int)\n  B\n}\n\n#valtype\nstruct E {\n  id : Int\n  k : K\n}\n\nfn main {\n  let xs : Array[E] = []\n  xs.push({ id: 0, k: K::A(0) })\n  println(xs.length())\n}\n",
-      true, "same variants as b11, payload first: now it is a non-null ref",
+      false, "same variants as b11, payload first: now it is a non-null ref",
     ),
     boundary(
       "b14-payload-first-nullary-last", "enum K {\n  B(Int)\n  A\n}\n\n#valtype\nstruct E {\n  id : Int\n  k : K\n}\n\nfn main {\n  let xs : Array[E] = []\n  xs.push({ id: 0, k: K::B(0) })\n  println(xs.length())\n}\n",
-      true, "renaming the leading variant does not change it: position does",
+      false, "renaming the leading variant does not change it: position does",
     ),
     boundary(
       "b15-two-payload-variants", "enum K {\n  A(Int)\n  B(Int)\n}\n\n#valtype\nstruct E {\n  id : Int\n  k : K\n}\n\nfn main {\n  let xs : Array[E] = []\n  xs.push({ id: 0, k: K::A(0) })\n  println(xs.length())\n}\n",
-      true, "no nullary variant at all: the enum stays non-null",
+      false, "no nullary variant at all: the enum stays non-null",
     ),
     boundary(
       "b10-three-fields", "enum K {\n  A(Int)\n}\n\n#valtype\nstruct E {\n  a : Int\n  b : Int\n  k : K\n}\n\nfn main {\n  let xs : Array[E] = []\n  xs.push({ a: 0, b: 1, k: K::A(0) })\n  println(xs.length())\n}\n",
-      true, "field count above two does not change it",
+      false, "field count above two does not change it",
     ),
   ]
 }

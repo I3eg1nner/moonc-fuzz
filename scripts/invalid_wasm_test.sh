@@ -24,6 +24,7 @@ SW=$(find "$OUT/psyn" -type d -path '*/INVALID_WASM/*/original'|head -1); SN=0; 
 cp -r "$ROOT/regressions/package_seeds/single" "$OUT/clean"
 timeout 60 "$BIN" --out "$OUT/pclean" --duration 6 --workers 1 --seed-dir "$ROOT/templates" --pkg-seed "$OUT/clean" --pkg-file lib.mbt --pkg-argv "build --target wasm-gc" >/dev/null 2>&1
 CW=$(find "$OUT/pclean" -type d -path '*/INVALID_WASM/*/original'|head -1); CN=0; [ -n "$CW" ] && CN=1
-ok=0; [ "$PK" = INVALID_WASM ] && [ "$PST" = confirmed ] && [ "$SN" = 0 ] && [ "$CN" = 0 ] && ok=1
+ok=0
+if [ "$PK" = INVALID_WASM ] && { [ "$PST" = confirmed ] || [ "$PST" = known ]; } && [ "$SN" = 0 ] && [ "$CN" = 0 ]; then ok=1; fi
 jq -n --argjson ok "$ok" --arg kind "$PK" --arg status "$PST" --arg pin_state "$PSTATE" --arg pin_saved "$PSAVED" --arg pin_current "$PCUR" --arg moon_version "$PMOON" --arg moonc_version "$PMOONC" --argjson syntax_invalid "$SN" --argjson clean_invalid "$CN" '{ok:$ok,positive_kind:$kind,positive_status:$status,pin_state:$pin_state,pin_saved:$pin_saved,pin_current:$pin_current,moon_version:$moon_version,moonc_version:$moonc_version,syntax_invalid_witness:$syntax_invalid,clean_invalid_witness:$clean_invalid}' > "$OUT/sum.json"
 cat "$OUT/sum.json"; rm -rf "$OUT"; [ "$ok" = 1 ]

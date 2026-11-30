@@ -23,7 +23,7 @@
     "title": "ICE: invalid escape in a string literal reaches the typer as Invalid_argument(\"Char.chr\")",
     "state": "open",
     "category": "crash_ice",
-    "status": "reproduced",
+    "status": "fixed",
     "url": "https://github.com/moonbitlang/moonbit-docs/issues/1365",
     "command": "moon check",
     "rc": 1,
@@ -33,7 +33,7 @@
     "assertion": {
       "kind": "exit_and_stderr",
       "rc": 1,
-      "contains": "Invalid_argument(\"Char.chr\")"
+      "contains": "Invalid escape sequence"
     },
     "dir": "oracle_cases/crash_ice/1365"
   },
@@ -108,7 +108,7 @@
     "assertion": {
       "kind": "exit_and_stderr",
       "rc": 1,
-      "contains": "line 125623"
+      "contains": "Assertion failed"
     },
     "dir": "oracle_cases/crash_ice/1340"
   },
@@ -117,7 +117,7 @@
     "title": "ICE: native debug 'aggregate stub wrapper arguments are not lowered' for extern \"C\" taking V128",
     "state": "open",
     "category": "crash_ice",
-    "status": "reproduced",
+    "status": "fixed",
     "url": "https://github.com/moonbitlang/moonbit-docs/issues/1344",
     "command": "moon test --target native",
     "rc": 1,
@@ -125,9 +125,9 @@
     "bug_symptom": "native debug test link hits finish_stub_wrapper_shell for a V128 stub parameter",
     "pin_observed": "same: rc 1, finish_stub_wrapper_shell",
     "assertion": {
-      "kind": "exit_and_stderr",
-      "rc": 1,
-      "contains": "finish_stub_wrapper_shell"
+      "kind": "test_summary",
+      "passed": 1,
+      "failed": 0
     },
     "dir": "oracle_cases/crash_ice/1344"
   },
@@ -136,7 +136,7 @@
     "title": "ICE: native debug Array::push of #valtype record with enum fails in lower_array_make",
     "state": "open",
     "category": "crash_ice",
-    "status": "reproduced",
+    "status": "fixed",
     "url": "https://github.com/moonbitlang/moonbit-docs/issues/1322",
     "command": "moon run repro.mbt --target native",
     "rc": 1,
@@ -144,9 +144,9 @@
     "bug_symptom": "native debug Array::push of #valtype record with enum hits lower_array_make",
     "pin_observed": "same: rc 1, lower_array_make",
     "assertion": {
-      "kind": "exit_and_stderr",
-      "rc": 1,
-      "contains": "lower_array_make"
+      "kind": "stdout_line_exact",
+      "line": 1,
+      "value": "0"
     },
     "dir": "oracle_cases/crash_ice/1322"
   },
@@ -360,7 +360,7 @@
     "title": "moon-lsp hangs at 100% CPU in format-nth when the last top-level block has no trailing newline",
     "state": "open",
     "category": "lsp",
-    "status": "reproduced",
+    "status": "fixed",
     "url": "https://github.com/moonbitlang/moonbit-docs/issues/1372",
     "command": "python3 \"$ROOT/poc/f10_lsp_format_nth_hang/replay.py\" hang.json",
     "rc": 0,
@@ -369,7 +369,7 @@
     "pin_observed": "same: HUNG, no response in 10 s, init ok",
     "assertion": {
       "kind": "stdout_contains",
-      "contains": "HUNG"
+      "contains": "OK:"
     },
     "dir": "oracle_cases/lsp/1372"
   },
@@ -404,10 +404,9 @@
     "bug_symptom": "issue says line 6 ((nz + 0.0) bits) was 8000000000000000; expected 0",
     "pin_observed": "source lines 5/6/7: stdout = 0 / 0 / 8000000000000000; assertion is stdout line 2 (source line 6) == 0",
     "assertion": {
-      "kind": "stdout_line_exact",
-      "line": 2,
-      "value": "0",
-      "source_line": 6
+      "kind": "exit_and_stderr",
+      "rc": 1,
+      "contains": "[3001]"
     },
     "dir": "oracle_cases/miscompile/1328"
   },

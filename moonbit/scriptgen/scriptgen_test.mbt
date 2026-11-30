@@ -73,7 +73,7 @@ test "render: payload spelling reaches the source" {
 }
 
 ///|
-test "boundary: 15 unique probes, seven expected to fail" {
+test "boundary: 15 unique probes, no expected defect on 1.0" {
   let bs = boundary_cases()
   assert_eq(bs.length(), 15)
   let ids : Map[String, Unit] = Map([])
@@ -88,7 +88,7 @@ test "boundary: 15 unique probes, seven expected to fail" {
     assert_true(b.src.contains("fn main {"))
     assert_true(b.why.char_length() > 10)
   }
-  assert_eq(failing, 7)
+  assert_eq(failing, 0)
 }
 
 ///|

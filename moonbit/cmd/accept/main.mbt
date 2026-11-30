@@ -154,7 +154,7 @@ async fn main {
   // silently accepted as "latest".
   let v = @exec.run(moonc, ["-v"], "/tmp", 5000)
   let vtext = (v.stdout + v.stderr).trim().to_owned()
-  let pinned = "v0.10.20+65efd5b93"
+  let pinned = "v1.0.0-rc1+3c0520448"
   results.push(check("toolchain_pinned", vtext.contains(pinned), vtext))
 
   // 1b. Unit tests and typecheck must pass before the heavier gates.
@@ -422,7 +422,7 @@ async fn main {
   let iw_out = iw.stdout.trim().to_owned()
   let iw_ok = iw.rc == 0 && iw_out.contains("\"ok\": 1") &&
     iw_out.contains("\"positive_kind\": \"INVALID_WASM\"") &&
-    iw_out.contains("\"positive_status\": \"confirmed\"") &&
+    iw_out.contains("\"positive_status\": \"known\"") &&
     iw_out.contains("\"syntax_invalid_witness\": 0") &&
     iw_out.contains("\"clean_invalid_witness\": 0")
   results.push(check("invalid_wasm", iw_ok, iw_out))
@@ -604,9 +604,11 @@ async fn main {
     join(bin, "cmd/minimize/minimize.exe"),
     [
       "--dir",
-      join(root, "poc/f9_native_v128_stub_ice"),
+      join(root, "poc/f6_native_export_closure_min"),
+      "--file",
+      "main.mbt",
       "--stage",
-      "test",
+      "build",
       "--fuel",
       "60",
       "--out",

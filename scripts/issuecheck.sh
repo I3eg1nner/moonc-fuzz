@@ -22,7 +22,7 @@ TMP="$(mktemp -d /tmp/issuecheck.XXXXXX)"
 trap 'rm -rf "$TMP"' EXIT
 if [[ "$TAMPER" == "1" ]]; then
   # Positive control: flip one fixed-case assertion value; the audit must fail.
-  jq 'map(if .issue==1328 then .assertion.value="1" else . end)' "$CUR" > "$TMP/curated_tamper.json"
+  jq 'map(if .issue==1328 then .assertion.contains="BOGUS" else . end)' "$CUR" > "$TMP/curated_tamper.json"
   CUR="$TMP/curated_tamper.json"
 fi
 
