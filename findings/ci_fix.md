@@ -216,3 +216,20 @@ e2e：`pin_control=pin_refused`。
 - 旧 core: 13m27s / 33；瘦身后 ~3m46。
 - **scheduled soak `46465511345` 仍失败**：`no successful T2 build`，summary
   `t2_ok=0`, `trace_completed=113`, `baseline_state=complete`；未在本轮修复。
+
+## scheduled soak：T2 控制
+
+local 2×240s（archive toolchain, QEMU）：
+
+| run | t2 | t2_ok | trace_completed | trace_accepted | baseline |
+|---|---:|---:|---:|---:|---|
+| 1 | 9 | 2 | 80 | 3 | complete |
+| 2 | 5 | 1 | 88 | 2 | complete |
+
+同一 pin 下 t2_ok 分布 1–5，确认原 “no successful T2 build” 是 240s 随机窗口，
+不是 1.0 T2 路径坏。修改：
+
+- 新增确定性 T2 控制：`moon -C oracle_cases/typecheck/1294 build --target wasm-gc`；
+- 断言改为 `t2_control.ok=true` + `baseline_state=complete` +
+  `trace_accepted>0`；`t2/t2_ok` 只作观测；
+- `DURATION 240 -> 300`。

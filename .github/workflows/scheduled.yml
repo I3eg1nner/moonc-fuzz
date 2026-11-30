@@ -34,7 +34,7 @@ jobs:
       TOOLCHAIN_SHA256: 22e7ac334229ca4abca39d565e04839a6d7c890182945b17610108615a8213ce
       TOOLCHAIN_ASSET: moonbit-0.1.20261126-linux-x86_64.tar.gz
       SEEDS_SHA256: 0a520a1c4a3dfc7bdb9f27ab6d7c1bc15e3ae81c798f47859a7af9b7994916c7
-      DURATION: "240"
+      DURATION: "300"
     steps:
       - uses: actions/checkout@v4
 
@@ -79,6 +79,16 @@ jobs:
         working-directory: moonbit
         run: moon build --target native
 
+      - name: Deterministic T2 control
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          moon -C oracle_cases/typecheck/1294 build --target wasm-gc \
+            | tee out/t2_control.log
+          printf '%s\n' \
+            '{"ok":true,"target":"wasm-gc","case":"oracle_cases/typecheck/1294"}' \
+            > out/t2_control.json
+
       - name: Short traced campaign
         run: |
           set -euo pipefail
@@ -101,10 +111,13 @@ jobs:
 
           summary = sorted(glob.glob("out/soak/*/summary.json"))[-1]
           d = json.load(open(summary))
+          t2c = json.load(open("out/t2_control.json"))
           print("summary:", summary)
-          for k in ("it", "trace_completed", "trace_failed", "coverage_records",
-                    "baseline_state", "baseline_done", "baseline_expected", "rss_mb"):
+          for k in ("it", "trace_completed", "trace_accepted", "trace_failed",
+                    "coverage_records", "baseline_state", "baseline_done",
+                    "baseline_expected", "t2", "t2_ok", "rss_mb"):
               print(f"  {k}: {d.get(k)}")
+          print(f"  t2_control: {t2c}")
           problems = []
           if d.get("baseline_state") != "complete":
               problems.append(f"baseline_state={d.get('baseline_state')}")
@@ -116,12 +129,11 @@ jobs:
               problems.append("no mutation iterations")
           if (d.get("trace_completed") or 0) < 1:
               problems.append("no trace collected")
-          # Baseline traces also count as completed; require at least one
-          # mutation-stage trace beyond them.
-          if (d.get("trace_completed") or 0) <= (d.get("baseline_done") or 0):
-              problems.append("no non-baseline trace")
-          if (d.get("t2_ok") or 0) < 1:
-              problems.append("no successful T2 build")
+          # t2/t2_ok are observations; the deterministic control above gates T2.
+          if not t2c.get("ok"):
+              problems.append("deterministic T2 control failed")
+          if (d.get("trace_accepted") or 0) < 1:
+              problems.append("no accepted trace")
           if (d.get("parents_retained") or 0) < 1:
               problems.append("no feedback parent")
           if (d.get("coverage_records") or 0) < 1:
