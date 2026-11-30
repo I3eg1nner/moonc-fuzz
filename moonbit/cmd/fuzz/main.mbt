@@ -179,6 +179,7 @@ struct Stats {
   mut backend_attempts : Int32
   mut backend_witnesses : Int32
   mut backend_excluded : Int32
+  mut infra_errors : Int32
   mut t3_compiler_abort : Int32
   mut diff_attempts : Int32
   mut diff_nonempty : Int32
@@ -235,6 +236,7 @@ fn stats_new() -> Stats {
     backend_attempts: 0,
     backend_witnesses: 0,
     backend_excluded: 0,
+    infra_errors: 0,
     t3_compiler_abort: 0,
     diff_attempts: 0,
     diff_nonempty: 0,
@@ -2614,6 +2616,14 @@ async fn capture_pin_version(exe : String, args : Array[String]) -> String {
 }
 
 ///|
+fn infra_result(out : String, err : String) -> Bool {
+  err.contains("failed to spawn thread") ||
+  out.contains("failed to spawn thread") ||
+  err.contains("has accidentally crashed") ||
+  out.contains("has accidentally crashed")
+}
+
+///|
 async fn save_pkg_witness(
   cfg : Config,
   moon : String,
@@ -2799,14 +2809,21 @@ async fn worker(
         prog.it += 1
         ps.t2 += 1
         prog.t2 += 1
+        // 1.0 moon needs >6GiB virtual address space; 6GiB gives
+        // `failed to spawn thread` and a hung process.
         let r = @exec.run_isolated(
           moon,
           argv,
           wd,
           cfg.t2_timeout,
           max_output_bytes=65536,
-          mem_mb=6144,
+          mem_mb=12288,
         )
+        if infra_result(r.stdout, r.stderr) {
+          ps.infra_errors += 1
+          eprintln("infra_error: moon failed to spawn or crashed; skipped witness")
+          continue
+        }
         if r.rc == 0 && !r.timed_out {
           ps.t2_ok += 1
           prog.t2_ok += 1
@@ -2818,9 +2835,13 @@ async fn worker(
               wd,
               cfg.t2_timeout,
               max_output_bytes=1048576,
-              mem_mb=6144,
+              mem_mb=12288,
             )
-            if rr.rc == 0 && !rr.timed_out {
+            let infra = infra_result(rr.stdout, rr.stderr)
+            if infra {
+              ps.infra_errors += 1
+              eprintln("infra_error: moon test failed to spawn or crashed")
+            } else if rr.rc == 0 && !rr.timed_out {
               ps.pkg_t3_ok += 1
               let h = @corpus.sha1_hex(src)
               if !pkg_t3_seen.contains(h) {
@@ -2828,7 +2849,7 @@ async fn worker(
                 ps.pkg_t3_distinct += 1
               }
             }
-            if cfg.pkg_run_argv_b != "" || cfg.pkg_run_cmd_b != "" {
+            if !infra && (cfg.pkg_run_argv_b != "" || cfg.pkg_run_cmd_b != "") {
               ps.backend_attempts += 1
               let rb = if cfg.pkg_run_cmd_b != "" {
                 @exec.run(
@@ -2845,7 +2866,7 @@ async fn worker(
                   wd,
                   cfg.t2_timeout,
                   max_output_bytes=1048576,
-                  mem_mb=6144,
+                  mem_mb=12288,
                 )
               }
               let verdict = backend_diff_class(
@@ -2887,7 +2908,7 @@ async fn worker(
                 ps.backend_excluded += 1
               }
             }
-            if rr.rc != 0 {
+            if !infra && rr.rc != 0 {
               ps.pkg_t3_fail += 1
               let ev = join(
                 join(cfg.out, "pkg_mismatch"),
@@ -3316,7 +3337,7 @@ async fn worker(
         t2_args(pkg, builtin, prelude, all_pkgs),
         wd,
         cfg.t2_timeout,
-        mem_mb=6144,
+        mem_mb=12288,
       )
       s.ms_t2 += (@env.now() - pt2).to_int().to_int64()
       s.t2 += 1
@@ -4805,6 +4826,7 @@ async fn main {
     total.backend_attempts += r.backend_attempts
     total.backend_witnesses += r.backend_witnesses
     total.backend_excluded += r.backend_excluded
+    total.infra_errors += r.infra_errors
     total.t3_diff += r.t3_diff
     total.t3_runtime += r.t3_runtime
     total.t3_inconclusive += r.t3_inconclusive
@@ -4933,6 +4955,8 @@ async fn main {
     total.backend_witnesses.to_string() +
     ",\"backend_excluded\":" +
     total.backend_excluded.to_string() +
+    ",\"infra_errors\":" +
+    total.infra_errors.to_string() +
     ",\"t3_diff\":" +
     total.t3_diff.to_string() +
     ",\"t3_runtime\":" +
