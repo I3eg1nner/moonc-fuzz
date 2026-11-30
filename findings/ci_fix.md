@@ -195,3 +195,11 @@ e2e：`pin_control=pin_refused`。
 - clean tree + restored v0.2.0 toolchain + system node:
   `ok=true, checks=11, skipped=25`, wall **213s (3m33s)**.
 - previous core run: 13m27s / 33 gates.
+
+
+## D2 收尾：1347 去 all_pkgs
+
+- `harness/all_pkgs.json` 是机器相关快照（含 `/data/audit/mbtfuzz`、`/home/user/.moon` 绝对路径），CI checkout 路径不同。
+- 1347 命令已从 `issues/curated.json` 与 `oracle_cases/miscompile/1347/case.json` 删除 `-all-pkgs`；emit-only 不需要。
+- 归档工具链 + 干净 HOME：1347 rc0 且输出 BUG。
+- `issue_regress` nondet 现在只统计“断言未命中”的行；`precondition_unavailable` 单列 `skipped=`，1366 不再算 nondet。

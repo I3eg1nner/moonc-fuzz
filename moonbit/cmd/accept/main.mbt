@@ -247,7 +247,7 @@ async fn main {
     "bash",
     [
       "-c",
-      "jq -r 'select(.status==\"reproduced\" and .detected==false)|.issue' /tmp/mbtfuzz_accept_issuecheck_\"$1\".jsonl | paste -sd, -",
+      "jq -r 'select(.status==\"reproduced\" and .detected==false and ((.reason // \"\")|startswith(\"precondition_unavailable:\")|not))|.issue' /tmp/mbtfuzz_accept_issuecheck_\"$1\".jsonl | paste -sd, -",
       "_",
       tag,
     ],
@@ -258,7 +258,7 @@ async fn main {
     "bash",
     [
       "-c",
-      "jq -r 'select(.status==\"reproduced\" and .detected==false)|\"issue \" + (.issue|tostring) + \": \" + (.reason[0:80])' /tmp/mbtfuzz_accept_issuecheck_\"$1\".jsonl | head -20",
+      "jq -r 'select(.status==\"reproduced\" and .detected==false and ((.reason // \"\")|startswith(\"precondition_unavailable:\")|not))|\"issue \" + (.issue|tostring) + \": \" + (.reason[0:80])' /tmp/mbtfuzz_accept_issuecheck_\"$1\".jsonl | head -20",
       "_",
       tag,
     ],
@@ -266,6 +266,17 @@ async fn main {
     5000,
   ).stdout.trim().to_owned()
   if unmet != "" { eprintln(unmet) }
+  let skip_ids = @exec.run(
+    "bash",
+    [
+      "-c",
+      "jq -r 'select(.status==\"reproduced\" and .detected==false and ((.reason // \"\")|startswith(\"precondition_unavailable:\")))|.issue' /tmp/mbtfuzz_accept_issuecheck_\"$1\".jsonl | paste -sd, -",
+      "_",
+      tag,
+    ],
+    root,
+    5000,
+  ).stdout.trim().to_owned()
   let issue_ok = ic.rc == 0 && ic_sum.contains("\"sensitivity\": 1") &&
     ict.rc != 0
   results.push(
@@ -273,7 +284,7 @@ async fn main {
       "issue_regress",
       issue_ok,
       "normal_rc=" + ic.rc.to_string() + " tamper_rc=" +
-      ict.rc.to_string() + " nondet=" + nondet + " " +
+      ict.rc.to_string() + " nondet=" + nondet + " skipped=" + skip_ids + " " +
       ic_sum.trim().to_owned(),
     ),
   )

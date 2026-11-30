@@ -220,3 +220,6 @@ F13/R-idem：1.0 仍复现；1372 fixed；1376 wedge；F2/F2b ERR[4064]。
 
 - `accept --profile ci` (typo fixed below) 11 gates, 25 skipped, local wall 213s; old core 13m27s/33.
 - ci.yml pinned uses ci; QEMU removed; local clean+archive `ok=true, checks=11`.
+
+- 1347 no longer uses machine-specific `harness/all_pkgs.json`; CI path-independent.
+- v0.1.0 = historical evidence archive; v0.2.0 = current gate/CI archive (both releases retained).
