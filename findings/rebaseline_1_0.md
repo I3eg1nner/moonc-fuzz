@@ -150,3 +150,22 @@ F13/R-idem：1.0 仍复现；1372 fixed；1376 wedge；F2/F2b ERR[4064]。
 | invalid_wasm | 415 | INVALID_WASM known, pin_state=ok | 415 known table | syntax/clean 0 |
 
 > 旧 pin 36/36 仅作历史，不再作为 CI 门；1.0 accept 33/33 为当前门。
+
+
+## D1 迁移后 gate 强度
+
+- `accept3` 的教训：它跑在只同步一半的 `/tmp/rb10` 上；之后所有结果用当前 tracked 树重建，accept9 为 `ok=true, checks=33`（JSON `git_head=unknown`，因为干净树没有 `.git`；本 commit 见 git log）。
+- F2b 的 needle 改为 `E4064`；regress 13 行仍全绿。
+- triage 负控写合法 meta 并真跑：`neg-valid=inconclusive`、`neg-timeout=timeout-only`，均 `0/3`、`control_clean=true`、`pin_state=ok`；不再用 schema_invalid 冒充。
+- 415 正控采集最多 3 次、每次 90s、OUT 全新；失败打印原因。
+- f7：`expect_defect` 全 false，accept 显式断言 `defects:0`；1.0 已修，inverted-oracle 保留 15 cases。分类器级正控**未完成**：`@stager.is_defect` 不把构造的 0.10 stderr 文本判 defect，已删除空转测试，记为缺口。
+- must_reject：历史 65 条 `wrong_diagnostic`（诊断码漂移，例：E4064、E3001、E4003），本次现代化后实测 `wrong_diagnostic=0`、`negative_bad=0`。
+- issue_regress：`skipped=8`、`heavy_skipped=2`；heavy 为 1366/1155，其余为 68/45 needs_old、875 not_reproducible、1339 unclear 等。
+- 旧 pin 36/36 仅历史；当前门是 1.0 33/33。不能单独 push：CI 仍从 v0.1.0 资产恢复 0.10.20。
+
+## 归档（未上传）
+
+- `/tmp/moonbit-0.1.20261126-linux-x86_64.tar.gz`
+- size `227M`；sha256 `22e7ac334229ca4abca39d565e04839a6d7c890182945b17610108615a8213ce`
+- MANIFEST 含 `bin/moonc-prove`、`why3=present`；`bin/node` 已排除，bin 下无软链。
+- 恢复 `/tmp/restore10b` 后 accept core：`ok=true, checks=33`；`moonc-prove` 可执行；issuecheck 1347 proof true。

@@ -242,6 +242,7 @@ async fn run_signature(
       break
     }
   }
+  if r.timed_out || r.rc == -999 { sig = "timeout" }
   (sig, r.rc, r.stderr)
 }
 

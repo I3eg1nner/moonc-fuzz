@@ -5,6 +5,7 @@ import {
   "I3eg1nner/mbtfuzz/exec",
   "I3eg1nner/mbtfuzz/corpus",
   "I3eg1nner/mbtfuzz/cov",
+  "I3eg1nner/mbtfuzz/stager",
 }
 
 options(

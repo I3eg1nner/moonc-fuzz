@@ -933,6 +933,15 @@ async fn main {
   }
   b.write_string(if all_ok { "true" } else { "false" })
   b.write_string(",\"profile\":\"" + profile + "\"")
+  let gh = @exec.run("git", ["-C", root, "rev-parse", "HEAD"], root, 5000).stdout.trim().to_owned()
+  let ghv = if gh == "" { "unknown" } else { gh }
+  let gd = @exec.run("git", ["-C", root, "status", "--porcelain"], root, 5000).stdout.trim().to_owned()
+  let mv = @exec.run(@stager.moon_path(), ["--version"], root, 10000).stdout.trim().to_owned()
+  let mcv = @exec.run(@stager.tool_path("moonc"), ["-v"], root, 10000).stdout.trim().to_owned()
+  b.write_string(",\"git_head\":\"" + @stager.escape(ghv) + "\"")
+  b.write_string(",\"tree_dirty\":" + (if gd != "" { "true" } else { "false" }))
+  b.write_string(",\"moon_version\":\"" + @stager.escape(mv) + "\"")
+  b.write_string(",\"moonc_version\":\"" + @stager.escape(mcv) + "\"")
   b.write_string(",\"skipped\":[")
   if !host_trace {
     b.write_string("\"trace_exact\",\"trace_real_f4\",\"negative_control\"")

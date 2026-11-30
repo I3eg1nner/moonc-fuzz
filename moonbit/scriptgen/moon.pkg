@@ -1,3 +1,8 @@
+import {
+  "I3eg1nner/mbtfuzz/stager",
+  "I3eg1nner/mbtfuzz/exec",
+}
+
 // Script-mode variants around a known-defect shape.
 //
 // The F7 ICE only reproduces when the file is compiled as a standalone script

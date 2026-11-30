@@ -222,7 +222,7 @@ async fn main {
       cwd: join(root, "poc/f2b_zwsp_escape_t2_ice"),
       timeout_ms: 15000,
       expect: "ERR",
-      needle: "",
+      needle: "E4064",
       pre: "",
     },
     {

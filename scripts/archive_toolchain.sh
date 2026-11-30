@@ -40,9 +40,18 @@ root="$stage/$name"
 mkdir -p "$root/bin" "$root/lib"
 
 cp -a "$HOME_MOON/bin/." "$root/bin/"
-rm -f "$root/bin/moondoc" "$root/bin/moonc-prove" "$root/bin/moonsearch"
+# Never archive local convenience symlinks (e.g. node added by the test host).
+find "$root/bin" -type l -delete
+rm -f "$root/bin/moondoc" "$root/bin/moonsearch"
+# moonc-prove is required by the 1347 proof gate and MUST be present.
 
 cp -a "$HOME_MOON/lib/core" "$root/lib/core"
+if [ -d "$HOME_MOON/lib/why3" ]; then
+  cp -a "$HOME_MOON/lib/why3" "$root/lib/why3"
+  why3=present
+else
+  why3=missing
+fi
 cp -a "$HOME_MOON/lib/runtime" "$root/lib/runtime"
 for f in "$HOME_MOON"/lib/*.a "$HOME_MOON"/lib/*.o; do
   [ -e "$f" ] && cp -a "$f" "$root/lib/"
@@ -65,9 +74,11 @@ fi
 {
   echo "# frozen $(date -u +%Y-%m-%dT%H:%M:%SZ) from $HOME_MOON"
   "$HOME_MOON/bin/moon" version --all
-  for b in moon moonc moonrun moon-lsp moonfmt mooninfo; do
-    [ -x "$root/bin/$b" ] && sha256sum "$root/bin/$b"
+  for b in moon moonc moonrun moon-lsp moonfmt mooninfo moonc-prove; do
+    [ -x "$root/bin/$b" ] && ( cd "$root" && sha256sum "bin/$b" )
   done
+  echo "why3=$why3"
+  [ -f "$root/bin/moonc-prove" ] && echo "moonc-prove=present" || echo "moonc-prove=missing"
 } > "$root/MANIFEST.txt"
 
 mkdir -p "$OUT_DIR"

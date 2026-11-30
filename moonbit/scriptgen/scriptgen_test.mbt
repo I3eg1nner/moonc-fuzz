@@ -91,18 +91,4 @@ test "boundary: 15 unique probes, no expected defect on 1.0" {
   assert_eq(failing, 0)
 }
 
-///|
-test "boundary: the minimal witness is the shortest failing probe" {
-  let mut min_len = 100000
-  for b in boundary_cases() {
-    if b.expect_defect && b.src.char_length() < min_len {
-      min_len = b.src.char_length()
-    }
-  }
-  // b04 is the minimal one; if a new probe is shorter the table should say so.
-  for b in boundary_cases() {
-    if b.expect_defect && b.id == "b04-int-plus-enum-int-payload" {
-      assert_eq(b.src.char_length(), min_len)
-    }
-  }
-}
+
