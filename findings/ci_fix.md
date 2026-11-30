@@ -233,3 +233,15 @@ local 2×240s（archive toolchain, QEMU）：
 - 断言改为 `t2_control.ok=true` + `baseline_state=complete` +
   `trace_accepted>0`；`t2/t2_ok` 只作观测；
 - `DURATION 240 -> 300`。
+
+## 最终绿
+
+- CI `46470682698`（及同 head 的 `46470658030`）：latest-canary + pinned-evidence 均 success；
+  - pinned 3m27（17:12:31→17:15:58），latest 47s；
+  - accept-core：`ok=true, profile=ci, n=11, skipped=25`,
+    `git_head=bdcf71cd7415...`。
+- scheduled soak dispatch `46471797358`: success。
+  - `t2_control={"ok":true,...}`；
+  - summary：`t2=23, t2_ok=1, trace_completed=127, trace_accepted=3, baseline_state=complete, baseline_complete=true, it=7482, rss_mb=77`。
+- `v0.2.0` tag 已移到 `bdcf71cd7415`（当前绿 head），`curl` 资产 200；release 资产未改。
+- v0.1.0 = historical evidence；v0.2.0 = current gate/CI pin.
