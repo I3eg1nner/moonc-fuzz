@@ -7,6 +7,16 @@ import {
 }
 
 // Values
+pub const EXE_AS_MB : Int32 = 4096
+
+pub const MOONC_AS_MB : Int32 = 2048
+
+pub const MOONRUN_AS_MB : Int32 = 262144
+
+pub const MOON_AS_MB : Int32 = 262144
+
+pub const NODE_AS_MB : Int32 = 4096
+
 pub fn copy_pkg(String, String) -> Bool
 
 pub fn copy_tree(String, String) -> Bool

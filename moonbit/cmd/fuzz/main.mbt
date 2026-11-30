@@ -1890,7 +1890,7 @@ async fn run_t1(
     t1_args(mode, fname, builtin, prelude),
     wd,
     timeout_ms,
-    mem_mb=2048,
+    mem_mb=@stager.MOONC_AS_MB,
   )
 }
 
@@ -2817,7 +2817,7 @@ async fn worker(
           wd,
           cfg.t2_timeout,
           max_output_bytes=65536,
-          mem_mb=12288,
+          mem_mb=@stager.MOON_AS_MB,
         )
         if infra_result(r.stdout, r.stderr) {
           ps.infra_errors += 1
@@ -2835,7 +2835,7 @@ async fn worker(
               wd,
               cfg.t2_timeout,
               max_output_bytes=1048576,
-              mem_mb=12288,
+              mem_mb=@stager.MOON_AS_MB,
             )
             let infra = infra_result(rr.stdout, rr.stderr)
             if infra {
@@ -2866,7 +2866,7 @@ async fn worker(
                   wd,
                   cfg.t2_timeout,
                   max_output_bytes=1048576,
-                  mem_mb=12288,
+                  mem_mb=@stager.MOON_AS_MB,
                 )
               }
               let verdict = backend_diff_class(
@@ -3097,7 +3097,7 @@ async fn worker(
         wd,
         cfg.t2_timeout,
         max_output_bytes=1048576,
-        mem_mb=2048,
+        mem_mb=@stager.MOONC_AS_MB,
       )
       if !rr.timed_out && rr.rc == 0 && deep_expected.length() > 0 &&
         lines_equal(rr.stdout, deep_expected) {
@@ -3337,7 +3337,7 @@ async fn worker(
         t2_args(pkg, builtin, prelude, all_pkgs),
         wd,
         cfg.t2_timeout,
-        mem_mb=12288,
+        mem_mb=6144,
       )
       s.ms_t2 += (@env.now() - pt2).to_int().to_int64()
       s.t2 += 1

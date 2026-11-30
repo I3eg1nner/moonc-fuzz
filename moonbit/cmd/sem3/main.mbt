@@ -458,7 +458,7 @@ async fn main {
         )
         None => @exec.run_isolated(
           @stager.moon_path(), ["run", "main.mbt", "--target", t], wd,
-          backend_timeout, max_output_bytes=1048576, mem_mb=2048,
+          backend_timeout, max_output_bytes=1048576, mem_mb=@stager.MOON_AS_MB,
         )
       }
       let cls = target_class(r.rc, r.timed_out, r.stdout_truncated, r.stderr)

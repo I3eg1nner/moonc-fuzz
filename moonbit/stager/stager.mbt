@@ -11,6 +11,16 @@
 ///    produces thousands of "new signatures" that are all parse errors.
 
 ///|
+/// Address-space envelope for child processes.  Measured on 1.0 RC1:
+/// moon driver needs >=8G (6G: failed to spawn thread); moon test wasm-gc
+/// spawns moonrun, which needs >=128G (64G: V8 sandbox OOM).
+pub const MOON_AS_MB : Int = 262144
+pub const MOONRUN_AS_MB : Int = 262144
+pub const NODE_AS_MB : Int = 4096
+pub const MOONC_AS_MB : Int = 2048
+pub const EXE_AS_MB : Int = 4096
+
+///|
 pub fn join(a : String, b : String) -> String {
   if a.has_suffix("/") {
     a + b

@@ -19,6 +19,12 @@ moonc v1.0.0-rc1+3c0520448 (2026-11-26)
   - `infra_errors=0`；
 - 只改 moon 驱动 `mem_mb=6144→12288`；直接 moonc 2048/1024 未动。
 
+## A2 旧矩阵（已作废）
+
+> 下列 A2 表整体作废：失败多因 AS 限制（moon 6G、moonrun 64G、node 1G、
+> moon test 子 moonrun 继承 12G），不是 1.0 行为；PATH 缺 node 也使
+> original_config_e2e baseline 失败。保留仅作历史。
+
 ## A2 矩阵
 
 | 项 | 旧 pin 期望 | 1.0 实测 | 分类 |
@@ -68,3 +74,58 @@ moonc v1.0.0-rc1+3c0520448 (2026-11-26)
 
 - 1372 replay：`init ok`，返回 edits，不再 hang → 上游已修；
 - 1376 replay：`HUNG (no response in 5.0s), cpu=0, alive=True` → 仍 wedge。
+
+
+## B1 AS 常量
+
+`moonbit/stager/stager.mbt`：
+
+```moonbit
+MOON_AS_MB=262144, MOONRUN_AS_MB=262144,
+NODE_AS_MB=4096, MOONC_AS_MB=2048, EXE_AS_MB=4096
+```
+
+moon 驱动/moonrun/node/moonc/原生 exe 已逐点替换；fuzz 3340 moonc t2 恢复 6144；
+fake backend 2048 未动。
+
+## B2 环境
+
+`/tmp/pin10/bin/node` 软链到系统 node，模拟 CI；1.0 验证均带该 PATH。
+
+## B3 可信矩阵
+
+旧 pin full accept：`ok=true, checks=36`。
+
+1.0 `accept --profile core`：`ok=false, checks=33`，10 门失败：
+
+| gate | 1.0 实测 | 分类 |
+|---|---|---|
+| toolchain_pinned | rc1 `v1.0.0-rc1+...` | expected |
+| regressions_13 | F2/F2b `ERR [4064]` | 上游诊断变化 |
+| issue_regress | l1=9/14, 1372 expectation mismatch | 1372 已修/口径 |
+| lsp_regress_6 | rc1 cases6 rows7 | 1372 修复后旧期望 |
+| must_reject_sensitivity | accepted=0, negative_bad=1 | 需复核 |
+| f7_boundary | mismatches=7 | 需复核 |
+| reduce_witness | baseline passes; nothing to reduce | 样本/阶段 |
+| triage_controls | neg controls `schema_invalid` | 合成控制缺 schema 字段 |
+| triage_campaign | triaged3 confirmed0 | 同上/需复核 |
+| oracle_templates | 05_struct E0027 deprecated derive | 1.0 语法/构建，不是 OOM |
+
+已不再失败：`invalid_wasm`、`semantic_diff`、`deep_funnel`、`original_config_e2e`、
+`f13` 等；`invalid_wasm` 现 confirmed、pin_state=ok。
+
+1.0 issuecheck 15 reproduced：
+
+| issue | detected | reason |
+|---|---|---|
+| 1364,1367,1368,1369,1376,1347,415,1294,836 | true | matched |
+| 1365,1340,1344,1322 | false | expectation_ambiguous |
+| 1366 | false | heavy skip |
+| 1372 | false | old stdout expectation; replay fixed |
+
+1.0 pkg TEST_FAIL：`confirmed=1`, `infra_errors=0`, no BUILD_FAIL.
+415 campaign：`INVALID_WASM`, `confirmed`, `pin_state=ok`, `pin_saved==pin_current`.
+
+F13/R-idem：1.0 仍复现；1372 fixed；1376 wedge；F2/F2b ERR[4064]。
+
+> supervisor 早前以无 `-o` 调用得出的“已修”结论作废；本次用 `moonfmt -o` 观测。

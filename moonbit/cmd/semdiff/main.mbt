@@ -207,7 +207,7 @@ async fn run_one(dir : String, target : String, timeout_ms : Int32) -> Obs {
     dir,
     timeout_ms,
     max_output_bytes=4194304,
-    mem_mb=2048,
+    mem_mb=@stager.MOON_AS_MB,
   )
   let elapsed = fn() {
     if @env.now() > start {
@@ -252,7 +252,7 @@ async fn run_one(dir : String, target : String, timeout_ms : Int32) -> Obs {
     dir,
     timeout_ms,
     max_output_bytes=4194304,
-    mem_mb=2048,
+    mem_mb=@stager.MOON_AS_MB,
   )
   let status = if r.timed_out {
     ST_TIMEOUT

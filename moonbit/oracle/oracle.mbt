@@ -454,7 +454,7 @@ pub async fn diff_program(
         wd,
         timeout_ms,
         max_output_bytes=1048576,
-        mem_mb=4096,
+        mem_mb=@stager.MOONRUN_AS_MB,
       )
       wasm_rc = r.rc
       wasm_out = r.stdout
@@ -481,7 +481,7 @@ pub async fn diff_program(
         wd,
         timeout_ms,
         max_output_bytes=1048576,
-        mem_mb=4096,
+        mem_mb=@stager.NODE_AS_MB,
       )
       js_rc = r.rc
       js_out = r.stdout
@@ -611,7 +611,7 @@ pub async fn diff_native(
         wd,
         timeout_ms,
         max_output_bytes=1048576,
-        mem_mb=4096,
+        mem_mb=@stager.MOONRUN_AS_MB,
       )
       wasm_rc = r.rc
       wasm_out = r.stdout
@@ -629,7 +629,7 @@ pub async fn diff_native(
     wd,
     timeout_ms,
     max_output_bytes=1048576,
-    mem_mb=6144,
+    mem_mb=@stager.MOON_AS_MB,
   )
   let mut js_kind = @exec.classify(nb)
   let mut js_stage : Stage = Build
@@ -649,7 +649,7 @@ pub async fn diff_native(
           wd,
           timeout_ms,
           max_output_bytes=1048576,
-          mem_mb=4096,
+          mem_mb=@stager.EXE_AS_MB,
         )
         js_rc = r.rc
         js_out = r.stdout

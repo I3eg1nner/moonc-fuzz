@@ -397,7 +397,7 @@ async fn main {
         dir,
         timeout_ms,
         max_output_bytes=65536,
-        mem_mb=2048,
+        mem_mb=@stager.MOON_AS_MB,
       )
       build_ms += b.ms
       let uses = program_ops(programs[k])
@@ -423,7 +423,7 @@ async fn main {
         dir,
         timeout_ms,
         max_output_bytes=1048576,
-        mem_mb=2048,
+        mem_mb=@stager.MOON_AS_MB,
       )
       run_ms += r.ms
       // A non-zero exit is not a completed run, even when it is a plain
