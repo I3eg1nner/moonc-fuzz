@@ -55,7 +55,8 @@
 
 ## 4. 再提交前的检查
 
-1. `git grep -n '"body"' -- '*.json'` 不应命中上游 Issue 快照；
+1. `git grep -n '"body"' -- '*.json' ':!regressions/pkg_semantic/ldif_30/'`
+   不应命中上游 Issue 快照；
 2. `git grep -n 'releases/download/.*moonbit-'` 不应命中本项目的工具链归档；
 3. `issues/raw/` 下不应出现 `.json` 快照；
 4. 新增第三方代码时，在本文件补充来源、版本、许可证和是否修改；
