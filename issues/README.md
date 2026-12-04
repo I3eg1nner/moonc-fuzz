@@ -6,7 +6,8 @@
 [`findings/issue_oracle_a_b.md`](../findings/issue_oracle_a_b.md)。上游 Issue
 正文不再收录，只在 `issues/raw/README.md` 保留链接索引；26 条派生最小复现和
 状态在 `oracle_cases/<category>/<issue>/`，索引是 `issues/curated.json`。本文件
-下面的 8 份草稿只是其中“我们提交过”的子集。
+下面的 8 份草稿只是其中“我们提交过”的子集，**是作者自己撰写的提交文本，不是
+从上游收录的第三方正文**；上游实时文本以每份草稿里的链接为准。
 
 这里的 8 份草稿对应 `poc/` 中已复现的缺陷。11 个 PoC 不拆成 11 条 issue：
 F1b、F2b、F4b 与各自的主缺陷共用栈顶或异常签名，作为同一条 issue 里的第二个
