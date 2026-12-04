@@ -174,7 +174,7 @@ E1/E2 没有产生新的 pin 上可复现缺陷：
 公开 ICE/编译器 bug 的入口。`core`/`moon`/`async` 有 issue，但它们是库、构建
 系统、async 运行时仓库，不是闭源 `moonc` 的同一入口；本轮只做快照与关键词
 统计，没有并入 561 条召回分母（否则会把库 bug 与编译器 bug 混在一起）。
-快照与 sha256 见 `issues/raw/README.md`。
+上游 Issue 正文不再收录；链接索引见 `issues/raw/README.md`。
 
 代表性样本：core #4843 是 `min/-1` 跨后端差异（规范允许，见
 `int_min_divergence.md`）；moon #2527 是 JS foreign_library 返回值错误（候选，
@@ -192,8 +192,8 @@ E1/E2 没有产生新的 pin 上可复现缺陷：
 
 ## 交付
 
-- `issues/e1_sample.json`、`issues/e1_audit.json`（40 行）
+- `issues/e1_audit.json`（40 行；原始样本已删除）
 - `issues/e2_36.json`、`issues/e2_out20.json`（36+20 行）
 - `issues/curated.json`（28 条；612/1175 为新增）
-- `issues/raw/`：docs + core/moon/async 快照
+- `issues/raw/README.md`：docs + core/moon/async 链接索引
 - 本报告 `findings/issue_oracle_e.md`
