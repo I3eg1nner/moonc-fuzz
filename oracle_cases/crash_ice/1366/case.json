@@ -1,6 +1,5 @@
 {
   "issue": 1366,
-  "title": "ICE: 19-byte parser input grows past 5 GiB and aborts (`moonc syncheck`)",
   "state": "open",
   "createdAt": "2026-11-13T07:52:20Z",
   "closedAt": null,

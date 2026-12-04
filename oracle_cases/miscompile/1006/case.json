@@ -1,6 +1,5 @@
 {
   "issue": 1006,
-  "title": "Pattern match `[.., ch]` binds the wrong character",
   "state": "closed",
   "createdAt": "2025-10-13T15:42:34Z",
   "closedAt": "2025-10-14T01:33:32Z",

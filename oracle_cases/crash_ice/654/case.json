@@ -1,6 +1,5 @@
 {
   "issue": 654,
-  "title": "[ICE] Using impossible trait objects in type definitions",
   "state": "closed",
   "createdAt": "2025-04-16T13:43:36Z",
   "closedAt": "2025-05-15T10:07:03Z",

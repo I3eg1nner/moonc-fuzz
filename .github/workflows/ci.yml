@@ -3,11 +3,11 @@
 # `latest-canary` installs whatever upstream serves and asks "does the harness
 # still build on the newest toolchain?" - it is the forward-compat tripwire.
 #
-# `pinned-evidence` restores the frozen toolchain from the v0.2.0 release asset
-# and asks "do the acceptance gates still pass on the version every claim in
-# `findings/` is stated against?".  It cannot use the upstream installer:
-# cli.moonbitlang.com serves only `latest`, and every versioned path answers
-# 403.  That is why the toolchain is archived (findings/toolchain_archive.md).
+# `pinned-evidence` is opt-in: it runs only when the repository variable
+# `MOONBIT_TOOLCHAIN_URL` points at a toolchain the maintainer is allowed to
+# access, and asks "do the acceptance gates still pass on the pinned version?".
+# This repository does NOT redistribute the compiler archive (see
+# THIRD_PARTY_NOTICES.md); the upstream installer only serves `latest`.
 #
 # The pinned job runs `--profile ci` (11 gates).  The three trace gates
 # need `afl-qemu-trace` and a symbol table of the pinned `moonc`; they run
@@ -64,10 +64,13 @@ jobs:
         run: ./examples/trace2funcs.sh
 
   pinned-evidence:
+    # Opt-in: no archive is distributed by this repository.  Configure the
+    # repository variable to a URL you are allowed to access, or this job skips.
+    if: ${{ vars.MOONBIT_TOOLCHAIN_URL != '' }}
     runs-on: ubuntu-latest
     env:
-      TOOLCHAIN_SHA256: 22e7ac334229ca4abca39d565e04839a6d7c890182945b17610108615a8213ce
-      TOOLCHAIN_ASSET: moonbit-0.1.20261126-linux-x86_64.tar.gz
+      TOOLCHAIN_URL: ${{ vars.MOONBIT_TOOLCHAIN_URL }}
+      TOOLCHAIN_SHA256: ${{ vars.MOONBIT_TOOLCHAIN_SHA256 }}
     steps:
       - uses: actions/checkout@v4
 
@@ -78,12 +81,14 @@ jobs:
           echo "MOON_HOME=$RUNNER_TEMP/moonbit-pin" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/moonbit-pin"
 
-      - name: Restore the frozen toolchain
+      - name: Restore the pinned toolchain
         run: |
           set -euo pipefail
-          url="https://github.com/I3eg1nner/moonc-fuzz/releases/download/v0.2.0/$TOOLCHAIN_ASSET"
-          curl -fsSL -o "$RUNNER_TEMP/toolchain.tar.gz" "$url"
-          echo "$TOOLCHAIN_SHA256  $RUNNER_TEMP/toolchain.tar.gz" | sha256sum -c -
+          test -n "$TOOLCHAIN_URL"
+          curl -fsSL -o "$RUNNER_TEMP/toolchain.tar.gz" "$TOOLCHAIN_URL"
+          if [ -n "$TOOLCHAIN_SHA256" ]; then
+            echo "$TOOLCHAIN_SHA256  $RUNNER_TEMP/toolchain.tar.gz" | sha256sum -c -
+          fi
           tar -xzf "$RUNNER_TEMP/toolchain.tar.gz" -C "$MOON_HOME" --strip-components=1
           echo "$MOON_HOME/bin" >> "$GITHUB_PATH"
 

@@ -15,11 +15,11 @@ Date: 2026-11-22. Pin: `moon 0.1.20261104 (940aa18)`,
 - 去掉 feature request、文档、性能/优化、环境安装、无法给出最小复现的条目，
   并保证每个保留条目有可执行最小输入后，得到 **26 条 curated 用例**。
 
-原始 JSON：`issues/raw/moonbit-docs-issues-2026-11-22.json`（3.3 MB，
-sha256 `0d80d3dcfe8333f9350056c5e9aaf62dd7fdd94c3761dc83a9b37f772cd46af9`）。
-派生用例：`oracle_cases/<category>/<issue>/`，每个目录只放 `case.json`
-（number/title/state/日期/URL/分类/期望/实际/后端/命令/状态/证据）和最小
-repro 文件；不搬运完整 issue 正文。索引：`issues/curated.json`。
+原始 JSON 不再收录（合规清理：上游 Issue 正文不随本仓库分发）；只保留
+`issues/raw/README.md` 中的链接索引。派生用例：
+`oracle_cases/<category>/<issue>/`，每个目录只放 `case.json`
+（number/state/日期/URL/分类/期望/实际/后端/命令/状态/证据）和最小 repro
+文件；不搬运完整 issue 正文。索引：`issues/curated.json`。
 
 分类口径：
 
@@ -104,7 +104,7 @@ repro 文件；不搬运完整 issue 正文。索引：`issues/curated.json`。
 
 ## Evidence
 
-- `issues/raw/`：完整原始 JSON + sha256
+- `issues/raw/README.md`：上游 Issue 链接索引（正文不收录）
 - `issues/curated.json`：26 条索引
 - `oracle_cases/<category>/<issue>/case.json`：归一化元数据
 - `oracle_cases/<category>/<issue>/result.json`：命令、rc、stdout/stderr tail

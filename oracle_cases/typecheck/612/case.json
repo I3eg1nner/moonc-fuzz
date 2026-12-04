@@ -1,6 +1,5 @@
 {
   "issue": 612,
-  "title": "compiler doesn't report error when use polymorphic recursion",
   "state": "closed",
   "createdAt": "2025-04-03T08:21:12Z",
   "closedAt": "2026-06-24T04:42:04Z",

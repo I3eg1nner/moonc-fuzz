@@ -1,6 +1,5 @@
 {
   "issue": 861,
-  "title": "ICE on invalid: crash on malformed utf-8",
   "state": "closed",
   "createdAt": "2025-07-03T02:41:24Z",
   "closedAt": "2025-07-03T07:45:54Z",

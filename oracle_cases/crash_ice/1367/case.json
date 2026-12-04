@@ -1,6 +1,5 @@
 {
   "issue": 1367,
-  "title": "ICE: SIGSEGV in `moonc syncheck` on a malformed `moon.pkg`",
   "state": "open",
   "createdAt": "2026-11-13T07:52:22Z",
   "closedAt": null,

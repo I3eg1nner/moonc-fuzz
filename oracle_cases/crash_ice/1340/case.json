@@ -1,6 +1,5 @@
 {
   "issue": 1340,
-  "title": "ICE: link-core assertion when an async function calls a `raise?` parameter after a suspension",
   "state": "open",
   "createdAt": "2026-10-29T05:43:40Z",
   "closedAt": null,

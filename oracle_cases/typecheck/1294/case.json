@@ -1,6 +1,5 @@
 {
   "issue": 1294,
-  "title": "skip_current_package still warns own blackbox tests",
   "state": "closed",
   "createdAt": "2026-07-15",
   "closedAt": null,

@@ -1,6 +1,5 @@
 {
   "issue": 875,
-  "title": "[moonfmt] Incorrectly formatted for a type with the name `Option`",
   "state": "closed",
   "createdAt": "2025-07-11T09:04:03Z",
   "closedAt": "2026-06-24T04:43:20Z",

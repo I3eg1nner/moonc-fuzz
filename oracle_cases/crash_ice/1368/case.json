@@ -1,6 +1,5 @@
 {
   "issue": 1368,
-  "title": "ICE: native link rejects an exported closure-containing type with an ICE instead of a diagnostic",
   "state": "open",
   "createdAt": "2026-11-13T07:52:24Z",
   "closedAt": null,

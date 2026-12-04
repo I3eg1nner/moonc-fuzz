@@ -1,6 +1,5 @@
 {
   "issue": 1365,
-  "title": "ICE: invalid escape in a string literal reaches the typer as Invalid_argument(\"Char.chr\")",
   "state": "open",
   "createdAt": "2026-11-13T07:52:17Z",
   "closedAt": null,

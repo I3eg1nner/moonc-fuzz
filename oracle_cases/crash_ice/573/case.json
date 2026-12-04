@@ -1,6 +1,5 @@
 {
   "issue": 573,
-  "title": "ICE when use intrinsic function with invalid string",
   "state": "closed",
   "createdAt": "2025-03-21T22:57:34Z",
   "closedAt": "2025-04-29T00:28:16Z",

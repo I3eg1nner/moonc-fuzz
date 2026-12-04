@@ -1,6 +1,5 @@
 {
   "issue": 1328,
-  "title": "moonc folds x + 0.0 to x, which is wrong for x = -0.0 (IEEE 754 6.3), on every backend",
   "state": "open",
   "createdAt": "2026-10-13T17:05:53Z",
   "closedAt": null,

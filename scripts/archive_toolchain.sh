@@ -6,6 +6,11 @@
 # be installed again and the evidence in this repository stops being replayable.
 # The archive is the fallback: a tarball that restores a working `MOON_HOME`.
 #
+# COMPLIANCE: `moonc` is closed-source and this repository has no written
+# permission to redistribute it. Use this script only for a local, self-use
+# archive. Do NOT upload the tarball to the repository, a release, a CI
+# artifact, or a public mirror. See THIRD_PARTY_NOTICES.md.
+#
 # Usage: scripts/archive_toolchain.sh [OUT_DIR]
 #
 # Output: $OUT_DIR/moonbit-<moon version>-<os>-<arch>.tar.gz plus .sha256

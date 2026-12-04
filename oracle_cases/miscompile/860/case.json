@@ -1,6 +1,5 @@
 {
   "issue": 860,
-  "title": "[Miscompilation] WASM type error while no error reported by frontend",
   "state": "closed",
   "createdAt": "2025-07-02T03:13:17Z",
   "closedAt": "2025-07-22T02:14:30Z",

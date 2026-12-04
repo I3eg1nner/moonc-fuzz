@@ -1,7 +1,6 @@
 [
   {
     "issue": 1364,
-    "title": "ICE: invalid UTF-8 in a `.mbt.md` file reaches Basic_utf8_decode.MalFormed",
     "state": "open",
     "category": "crash_ice",
     "status": "reproduced",
@@ -20,7 +19,6 @@
   },
   {
     "issue": 1365,
-    "title": "ICE: invalid escape in a string literal reaches the typer as Invalid_argument(\"Char.chr\")",
     "state": "open",
     "category": "crash_ice",
     "status": "fixed",
@@ -39,7 +37,6 @@
   },
   {
     "issue": 1366,
-    "title": "ICE: 19-byte parser input grows past 5 GiB and aborts (`moonc syncheck`)",
     "state": "open",
     "category": "crash_ice",
     "status": "reproduced",
@@ -58,7 +55,6 @@
   },
   {
     "issue": 1367,
-    "title": "ICE: SIGSEGV in `moonc syncheck` on a malformed `moon.pkg`",
     "state": "open",
     "category": "crash_ice",
     "status": "reproduced",
@@ -76,7 +72,6 @@
   },
   {
     "issue": 1368,
-    "title": "ICE: native link rejects an exported closure-containing type with an ICE instead of a diagnostic",
     "state": "open",
     "category": "crash_ice",
     "status": "reproduced",
@@ -95,7 +90,6 @@
   },
   {
     "issue": 1340,
-    "title": "ICE: link-core assertion when an async function calls a `raise?` parameter after a suspension",
     "state": "open",
     "category": "crash_ice",
     "status": "reproduced",
@@ -114,7 +108,6 @@
   },
   {
     "issue": 1344,
-    "title": "ICE: native debug 'aggregate stub wrapper arguments are not lowered' for extern \"C\" taking V128",
     "state": "open",
     "category": "crash_ice",
     "status": "fixed",
@@ -133,7 +126,6 @@
   },
   {
     "issue": 1322,
-    "title": "ICE: native debug Array::push of #valtype record with enum fails in lower_array_make",
     "state": "open",
     "category": "crash_ice",
     "status": "fixed",
@@ -152,7 +144,6 @@
   },
   {
     "issue": 861,
-    "title": "ICE on invalid: crash on malformed utf-8",
     "state": "closed",
     "category": "crash_ice",
     "status": "fixed",
@@ -171,7 +162,6 @@
   },
   {
     "issue": 654,
-    "title": "[ICE] Using impossible trait objects in type definitions",
     "state": "closed",
     "category": "crash_ice",
     "status": "fixed",
@@ -190,7 +180,6 @@
   },
   {
     "issue": 596,
-    "title": "[ICE] when deriving Default with inexisted fields",
     "state": "closed",
     "category": "crash_ice",
     "status": "fixed",
@@ -209,7 +198,6 @@
   },
   {
     "issue": 573,
-    "title": "ICE when use intrinsic function with invalid string",
     "state": "closed",
     "category": "crash_ice",
     "status": "fixed",
@@ -228,7 +216,6 @@
   },
   {
     "issue": 1339,
-    "title": "MoonPlot link-core stack overflow",
     "state": "open",
     "category": "crash_ice",
     "status": "unclear",
@@ -246,7 +233,6 @@
   },
   {
     "issue": 1369,
-    "title": "`moon fmt` prints unary plus as `~+`, producing code that cannot be re-parsed",
     "state": "open",
     "category": "formatter",
     "status": "reproduced",
@@ -265,7 +251,6 @@
   },
   {
     "issue": 197,
-    "title": "moonfmt: Unexpected format with indented comment",
     "state": "closed",
     "category": "formatter",
     "status": "fixed",
@@ -283,7 +268,6 @@
   },
   {
     "issue": 68,
-    "title": "code formatting breaks the code unexpectedly",
     "state": "closed",
     "category": "formatter",
     "status": "needs_old_toolchain",
@@ -302,7 +286,6 @@
   },
   {
     "issue": 45,
-    "title": "Formatting: Big line with struct destructuring becomes syntax error",
     "state": "closed",
     "category": "formatter",
     "status": "needs_old_toolchain",
@@ -321,7 +304,6 @@
   },
   {
     "issue": 875,
-    "title": "[moonfmt] Incorrectly formatted for a type with the name `Option`",
     "state": "closed",
     "category": "formatter",
     "status": "not_reproducible",
@@ -339,7 +321,6 @@
   },
   {
     "issue": 945,
-    "title": "moon info emits fn[] in mbti",
     "state": "closed",
     "category": "formatter",
     "status": "fixed",
@@ -357,7 +338,6 @@
   },
   {
     "issue": 1372,
-    "title": "moon-lsp hangs at 100% CPU in format-nth when the last top-level block has no trailing newline",
     "state": "open",
     "category": "lsp",
     "status": "fixed",
@@ -375,7 +355,6 @@
   },
   {
     "issue": 1376,
-    "title": "moon-lsp stops reading requests after an input decoding exception",
     "state": "open",
     "category": "lsp",
     "status": "reproduced",
@@ -393,7 +372,6 @@
   },
   {
     "issue": 1328,
-    "title": "moonc folds x + 0.0 to x, which is wrong for x = -0.0 (IEEE 754 6.3), on every backend",
     "state": "open",
     "category": "miscompile",
     "status": "fixed",
@@ -412,7 +390,6 @@
   },
   {
     "issue": 1326,
-    "title": "Native release: UInt taken from UInt? is treated as signed (to_uint64 sign-extends, >> is arithmetic)",
     "state": "open",
     "category": "miscompile",
     "status": "fixed",
@@ -434,7 +411,6 @@
   },
   {
     "issue": 1006,
-    "title": "Pattern match `[.., ch]` binds the wrong character",
     "state": "closed",
     "category": "miscompile",
     "status": "fixed",
@@ -453,7 +429,6 @@
   },
   {
     "issue": 448,
-    "title": "Compiler Error: Incorrect Array Construction for ExternRef in Native Backend",
     "state": "closed",
     "category": "miscompile",
     "status": "unclear",
@@ -471,7 +446,6 @@
   },
   {
     "issue": 860,
-    "title": "[Miscompilation] WASM type error while no error reported by frontend",
     "state": "closed",
     "category": "miscompile",
     "status": "unclear",
@@ -489,7 +463,6 @@
   },
   {
     "issue": 447,
-    "title": "use-js-builtin-string compile error",
     "state": "closed",
     "category": "miscompile",
     "status": "fixed",
@@ -508,7 +481,6 @@
   },
   {
     "issue": 1347,
-    "title": "moonc prove drops parentheses around || under &&",
     "state": "open",
     "category": "miscompile",
     "status": "reproduced",
@@ -526,7 +498,6 @@
   },
   {
     "issue": 1051,
-    "title": "FFI declaration bug",
     "state": "closed",
     "category": "miscompile",
     "status": "fixed",
@@ -545,7 +516,6 @@
   },
   {
     "issue": 440,
-    "title": "Array::make ExternRef compiler error",
     "state": "closed",
     "category": "crash_ice",
     "status": "fixed",
@@ -564,7 +534,6 @@
   },
   {
     "issue": 415,
-    "title": "%identity function-typed coercion invalid wasm module",
     "state": "open",
     "category": "miscompile",
     "status": "reproduced",
@@ -583,7 +552,6 @@
   },
   {
     "issue": 968,
-    "title": "moonc parsing incorrect result for `UInt` integer literal",
     "state": "closed",
     "category": "typecheck",
     "status": "fixed",
@@ -602,7 +570,6 @@
   },
   {
     "issue": 612,
-    "title": "compiler doesn't report error when use polymorphic recursion",
     "state": "closed",
     "category": "typecheck",
     "status": "needs_old_toolchain",
@@ -620,7 +587,6 @@
   },
   {
     "issue": 1175,
-    "title": "moonc prove: wildcard `_` in #proof_pure match arms generates broken WhyML",
     "state": "open",
     "category": "typecheck",
     "status": "unclear",
@@ -638,7 +604,6 @@
   },
   {
     "issue": 1294,
-    "title": "skip_current_package still warns own blackbox tests",
     "state": "closed",
     "category": "typecheck",
     "status": "reproduced",
@@ -657,7 +622,6 @@
   },
   {
     "issue": 551,
-    "title": "missing import list not reported with traitalias",
     "state": "closed",
     "category": "typecheck",
     "status": "fixed",
@@ -676,7 +640,6 @@
   },
   {
     "issue": 836,
-    "title": "E0042 not triggering for dotted unknown attribute",
     "state": "closed",
     "category": "typecheck",
     "status": "reproduced",
@@ -695,7 +658,6 @@
   },
   {
     "issue": 1155,
-    "title": "Native target: array length silently truncated to 28 bits, causing SIGABRT for allocations >= 256MB",
     "state": "open",
     "category": "runtime",
     "status": "fixed",

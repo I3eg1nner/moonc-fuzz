@@ -287,8 +287,9 @@ moon run cmd/lspregress
 当前 386 个测试通过，`moon check` 无警告。GitHub Actions 在每次 push 和 PR
 上跑两个 job：`latest-canary` 用上游最新的工具链跑
 `moon check`/`build`/`test`/`fmt --check` 和最小示例；`pinned-evidence`
-下载 v0.1.0 的冻结工具链、校验 sha256，然后跑 `accept --profile core`
-的 33 项门禁（另外 3 项需要宿主机的 `afl-qemu-trace`）。`cmd/regress` 覆盖 13 个回归 case（F1–F6 家族 12 个 + P1；含 F3 的第二 witness）；
+是可选 job，只有在仓库变量 `MOONBIT_TOOLCHAIN_URL` 指向你可访问的同版本
+工具链时才运行，跑 `accept --profile core` 的 33 项门禁（另外 3 项需要
+宿主机的 `afl-qemu-trace`）。本仓库不再分发编译器归档。`cmd/regress` 覆盖 13 个回归 case（F1–F6 家族 12 个 + P1；含 F3 的第二 witness）；
 `cmd/accept` 是迁移验收门禁。MoonBit 实现与 accept 路径不含 `.py`；仓库仍有 20 个已跟踪 `.py`，仅限 vendored/复现/PoC 脚本，清单见 `findings/python_inventory.md`；新门禁/harness 不再新增 `.py`。独立参考实现和
 `syntax_boundary`、`olddiff`、`iface`、`typegen` 等归档 pilot 位于
 `python-reference` 分支，仅用于对拍和历史复现。
@@ -332,28 +333,34 @@ moon run cmd/lspregress
 
 ## 7. 复现
 
-### 干净机器：用冻结的工具链
+### 干净机器：使用你自己持有的同版本工具链
 
-上游 CDN 只提供 `latest`，装在别处的 pin 装不回来，所以 pin 以 release 附件
-形式存档（原因与验证见 `findings/toolchain_archive.md`）：
+本仓库**不再分发**编译器二进制归档（合规要求，见
+`THIRD_PARTY_NOTICES.md`）。上游 CDN 只提供 `latest`，所以干净机器复现需要
+你自行取得与 pin 一致的工具链：
+
+- 如果你已有 `moon 0.1.20261104` / `moonc v0.10.20+65efd5b93`，设置
+  `MOON_HOME` 后直接运行下面的验收命令；
+- 如果你只有本机安装，可以用 `scripts/archive_toolchain.sh` 生成本地归档，
+  再用 `scripts/verify_toolchain_archive.sh` 校验；**不要把生成的归档上传到
+  本仓库或公开 release**。
 
 ```bash
-curl -fL -o tc.tar.gz \
-  https://github.com/I3eg1nner/moonc-fuzz/releases/download/v0.1.0/moonbit-0.1.20261104-linux-x86_64.tar.gz
-echo "4b1aee737cb004df8a220ae6d8fab69646a8a153d72ab969e56735cbae4bee4f  tc.tar.gz" | sha256sum -c -
-mkdir -p /opt/moonbit && tar -xzf tc.tar.gz -C /opt/moonbit --strip-components=1
-export MOON_HOME=/opt/moonbit
+export MOON_HOME=/path/to/your/moonbit
 export PATH="$MOON_HOME/bin:$PATH"
 
-./scripts/verify_toolchain_archive.sh tc.tar.gz   # 版本、无依赖小包、本仓库构建
-cd moonbit && moon build --target native
+# 可选：校验你本地生成的归档
+./scripts/verify_toolchain_archive.sh /path/to/local.tar.gz
 
+cd moonbit && moon build --target native
 ./_build/native/debug/build/cmd/accept/accept.exe "$PWD/.." --profile core
 ```
 
 `--profile core` 跑 36 项中的 33 项，跳过需要 `afl-qemu-trace` 与 `moonc`
 符号表的三项 trace 检查；JSON 的 `skipped` 会列出它们。公开 CI 的
-`pinned-evidence` job 走的就是这条路径，`latest-canary` job 继续盯前向兼容。
+`pinned-evidence` job 是可选 job：只有在仓库变量 `MOONBIT_TOOLCHAIN_URL`
+指向你可访问的同版本工具链时才运行，默认跳过；`latest-canary` job 继续盯
+前向兼容。
 
 ### 本机：已在 pin 上的复现脚本
 
@@ -517,10 +524,24 @@ oracle_candidate 而非 witness；float 与 allowed_divergence 只计 excluded�
 “编译器无 bug”；旧 sem3 “0 witness” 结果因后端失败被静默跳过而**作废**；
 edge A/B 的 1,960 平台同样**作废**（见 `findings/edge_plateau.md`）。
 
-## 10. 许可证
+## 10. 许可证与第三方材料
 
-Apache-2.0，见 `LICENSE`。仓库内的第三方 fixture（如
-`WeiR-h/moonldif@0.7.6`）按各自许可证使用，且不提交到本仓库。
+本项目自己的代码使用 Apache-2.0，见 `LICENSE`。
+
+本仓库**不包含**以下第三方材料：
+
+- MoonBit 编译器/工具链的二进制归档：已从 release 移除，不再分发；
+- 上游 Issue 的正文、标题或评论：`issues/raw/` 只保留链接索引，复核请到上游；
+- 未在 `THIRD_PARTY_NOTICES.md` 列出的第三方代码。
+
+仓库中保留的第三方材料只有：
+
+- `assets/f6_external/moonldif/` 与 `regressions/pkg_semantic/ldif_30/pkg/`：
+  `WeiR-h/moonldif@0.7.6`，Apache-2.0，保留上游 `LICENSE` 与
+  `THIRD_PARTY.md`；
+- `harness/tpl/LICENSE`：模板自带的许可证文本。
+
+完整清单、来源与分发边界见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
 
 
 ## P0-2 state v3

@@ -1,6 +1,5 @@
 {
   "issue": 440,
-  "title": "Array::make ExternRef compiler error",
   "state": "closed",
   "category": "crash_ice",
   "status": "fixed",

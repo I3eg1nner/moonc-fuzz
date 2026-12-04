@@ -2,181 +2,181 @@
   {
     "issue": 594,
     "state": "closed",
-    "title": "[ICE] when parsing `fn { => 2 }`",
     "decision": "blocked_by_deps",
     "reason": "`fn { => 2 }` is old closure syntax; current parser rejects it before any ICE",
     "minutes_cap": 10,
-    "attempted_command": "moonc syncheck main.mbt"
+    "attempted_command": "moonc syncheck main.mbt",
+    "url": "https://github.com/moonbitlang/moonbit-docs/issues/594"
   },
   {
     "issue": 681,
     "state": "closed",
-    "title": "Build LLVM Failed",
     "decision": "blocked_by_deps",
     "reason": "needs LLVM release bundle; pin has no llvm target bundle",
     "minutes_cap": 10,
-    "attempted_command": "moon build --target llvm"
+    "attempted_command": "moon build --target llvm",
+    "url": "https://github.com/moonbitlang/moonbit-docs/issues/681"
   },
   {
     "issue": 1031,
     "state": "open",
-    "title": "[vscode] Multiple moon.mod.json project broken with select backend",
     "decision": "blocked_by_deps",
     "reason": "VSCode multi-module/select-backend state; needs an extension workspace, not a compiler program",
     "minutes_cap": 10,
-    "attempted_command": "moon build"
+    "attempted_command": "moon build",
+    "url": "https://github.com/moonbitlang/moonbit-docs/issues/1031"
   },
   {
     "issue": 540,
     "state": "closed",
-    "title": "[compiler] warn-list number not match its description",
     "decision": "unclear",
     "reason": "warn-list numeric/description table mismatch; no source or warning id in body",
     "minutes_cap": 10,
-    "attempted_command": "moon check --warn-list"
+    "attempted_command": "moon check --warn-list",
+    "url": "https://github.com/moonbitlang/moonbit-docs/issues/540"
   },
   {
     "issue": 862,
     "state": "closed",
-    "title": "[LSP] Failure to render large chunks of code",
     "decision": "unclear",
     "reason": "LSP rendering large chunks is a VSCode UI issue; no LSP request bytes",
     "minutes_cap": 10,
-    "attempted_command": "moon-lsp --stdio"
+    "attempted_command": "moon-lsp --stdio",
+    "url": "https://github.com/moonbitlang/moonbit-docs/issues/862"
   },
   {
     "issue": 437,
     "state": "closed",
-    "title": "error: compile an async fn",
     "decision": "blocked_by_deps",
     "reason": "async fn compile error; needs async package and old async syntax",
     "minutes_cap": 10,
-    "attempted_command": "moon build --target native"
+    "attempted_command": "moon build --target native",
+    "url": "https://github.com/moonbitlang/moonbit-docs/issues/421"
   },
   {
     "issue": 550,
     "state": "closed",
-    "title": "[ICE] Compiler error on wasm-gc target but not on native",
     "decision": "blocked_by_deps",
     "reason": "wasm-gc ICE but native works; body lacks the source/module needed to split backends",
     "minutes_cap": 10,
-    "attempted_command": "moon build --target wasm-gc"
+    "attempted_command": "moon build --target wasm-gc",
+    "url": "https://github.com/moonbitlang/moonbit-docs/issues/550"
   },
   {
     "issue": 1338,
     "state": "closed",
-    "title": "Native runtime: moonbit_make_ref_valtype_array_raw under-allocates by 4 bytes on 32-bit targets (heap overflow)",
     "decision": "blocked_by_deps",
     "reason": "32-bit-only heap overflow; host is x86_64",
     "minutes_cap": 10,
-    "attempted_command": "moon build --target native"
+    "attempted_command": "moon build --target native",
+    "url": "https://github.com/moonbitlang/moonbit-docs/issues/1338"
   },
   {
     "issue": 1337,
     "state": "open",
-    "title": "Native runtime: moonbit_get_ms_since_epoch (`@env.now()`) wraps around on 32-bit targets",
     "decision": "blocked_by_deps",
     "reason": "32-bit `@env.now()` wrap; host is x86_64",
     "minutes_cap": 10,
-    "attempted_command": "moon run --target native"
+    "attempted_command": "moon run --target native",
+    "url": "https://github.com/moonbitlang/moonbit-docs/issues/1337"
   },
   {
     "issue": 60,
     "state": "closed",
-    "title": "Build fails when binding external functions with float return type",
     "decision": "blocked_by_deps",
     "reason": "needs a native C stub for float-returning extern FFI",
     "minutes_cap": 10,
-    "attempted_command": "moon build --target native"
+    "attempted_command": "moon build --target native",
+    "url": "https://github.com/moonbitlang/moonbit-docs/issues/60"
   },
   {
     "issue": 128,
     "state": "closed",
-    "title": "`pkg.json` import should change the schema to array",
     "decision": "not_a_bug",
     "reason": "schema-change feature request, not a defect repro",
     "minutes_cap": 10,
-    "attempted_command": "none"
+    "attempted_command": "none",
+    "url": "https://github.com/moonbitlang/moonbit-docs/issues/128"
   },
   {
     "issue": 1345,
     "state": "open",
-    "title": "JS source map: two source lines mapped to the same generated position, so breakpoints can't be set on the call's line",
     "decision": "unclear",
     "reason": "JS source-map breakpoint mapping; needs VSCode debugger/source-map consumer",
     "minutes_cap": 10,
-    "attempted_command": "node"
+    "attempted_command": "node",
+    "url": "https://github.com/moonbitlang/moonbit-docs/issues/1345"
   },
   {
     "issue": 1130,
     "state": "closed",
-    "title": "LSP reports \"Type has no method\" for #cfg-gated FFI functions",
     "decision": "unclear",
     "reason": "LSP diagnostic for #cfg-gated FFI; needs a .mbti/config setup",
     "minutes_cap": 10,
-    "attempted_command": "moon-lsp --stdio"
+    "attempted_command": "moon-lsp --stdio",
+    "url": "https://github.com/moonbitlang/moonbit-docs/issues/1130"
   },
   {
     "issue": 803,
     "state": "closed",
-    "title": "[VSCode LSP] Can't complete `raise` keyword in type annotation.",
     "decision": "unclear",
     "reason": "LSP completion for `raise`; editor feature, not compiler behavior",
     "minutes_cap": 10,
-    "attempted_command": "moon-lsp --stdio"
+    "attempted_command": "moon-lsp --stdio",
+    "url": "https://github.com/moonbitlang/moonbit-docs/issues/803"
   },
   {
     "issue": 687,
     "state": "closed",
-    "title": "[VSCode LSP] warn-list unavailable in moon.mod.json",
     "decision": "unclear",
     "reason": "VSCode LSP warn-list config; needs extension settings",
     "minutes_cap": 10,
-    "attempted_command": "moon-lsp --stdio"
+    "attempted_command": "moon-lsp --stdio",
+    "url": "https://github.com/moonbitlang/moonbit-docs/issues/687"
   },
   {
     "issue": 421,
     "state": "closed",
-    "title": "error: compile an async fn",
     "decision": "blocked_by_deps",
     "reason": "async fn compile error; needs async package/source",
     "minutes_cap": 10,
-    "attempted_command": "moon build --target native"
+    "attempted_command": "moon build --target native",
+    "url": "https://github.com/moonbitlang/moonbit-docs/issues/421"
   },
   {
     "issue": 1064,
     "state": "closed",
-    "title": "moonbit-lsp can't `run` main function  for single main.mbt without `moon.pkg.json`",
     "decision": "unclear",
     "reason": "LSP run main without moon.pkg; needs single-file module layout",
     "minutes_cap": 10,
-    "attempted_command": "moon-lsp --stdio"
+    "attempted_command": "moon-lsp --stdio",
+    "url": "https://github.com/moonbitlang/moonbit-docs/issues/1064"
   },
   {
     "issue": 340,
     "state": "closed",
-    "title": "ICE when having extern function of other targets ",
     "decision": "blocked_by_deps",
     "reason": "extern function for another target; needs per-target stub/package",
     "minutes_cap": 10,
-    "attempted_command": "moon build --target native"
+    "attempted_command": "moon build --target native",
+    "url": "https://github.com/moonbitlang/moonbit-docs/issues/340"
   },
   {
     "issue": 878,
     "state": "closed",
-    "title": "[moon test] define `Bool` type will encounter compile error in native backend",
     "decision": "blocked_by_deps",
     "reason": "native Bool type compile error; body lacks package/source",
     "minutes_cap": 10,
-    "attempted_command": "moon build --target native"
+    "attempted_command": "moon build --target native",
+    "url": "https://github.com/moonbitlang/moonbit-docs/issues/878"
   },
   {
     "issue": 914,
     "state": "closed",
-    "title": "FFI functions returning Int64/UInt64 are not properly converted from JavaScript numbers",
     "decision": "blocked_by_deps",
     "reason": "JS FFI parseInt Int64 conversion; needs JS host/stub",
     "minutes_cap": 10,
-    "attempted_command": "moon run --target js"
+    "attempted_command": "moon run --target js",
+    "url": "https://github.com/moonbitlang/moonbit-docs/issues/914"
   }
 ]

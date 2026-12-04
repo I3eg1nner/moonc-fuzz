@@ -81,8 +81,10 @@ epoch,seconds,maxrss_kb,it,t2_ok,coverage_adds,new_edges,stop_reason,sup_rc,inco
 
 5. 本地 full accept：`ok=true, checks=36`。
 
-QEMU 步骤已只放在 **pinned-evidence**（`Restore the frozen toolchain` 之后、
-`Build (pinned)` 之前）；latest-canary 不再安装 QEMU，只保留 `Format (advisory)`。
+QEMU 步骤已只放在可选的 **pinned-evidence**（`Restore the pinned toolchain`
+之后、`Build (pinned)` 之前）；latest-canary 不再安装 QEMU，只保留
+`Format (advisory)`。仓库不分发工具链归档，pinned job 需要仓库变量
+`MOONBIT_TOOLCHAIN_URL` 才会运行。
 
 ## 状态
 

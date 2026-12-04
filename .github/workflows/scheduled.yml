@@ -12,7 +12,8 @@
 # and keeping the whole run directory as an artifact.
 #
 # Pins:
-#   toolchain: v0.1.0 release asset (sha256 checked)
+#   toolchain: opt-in repository variable MOONBIT_TOOLCHAIN_URL (sha256 optional);
+#              this repository does not redistribute the compiler archive
 #   seeds:     seeds_min.tar.gz in the repository (sha256 checked)
 #   qemu:      qemu-user-static from the distro; its --version is recorded in
 #              summary-qemu.txt because the distro does not expose a stable
@@ -29,10 +30,12 @@ permissions:
 
 jobs:
   soak:
+    # Opt-in: no archive is distributed by this repository.
+    if: ${{ vars.MOONBIT_TOOLCHAIN_URL != '' }}
     runs-on: ubuntu-latest
     env:
-      TOOLCHAIN_SHA256: 22e7ac334229ca4abca39d565e04839a6d7c890182945b17610108615a8213ce
-      TOOLCHAIN_ASSET: moonbit-0.1.20261126-linux-x86_64.tar.gz
+      TOOLCHAIN_URL: ${{ vars.MOONBIT_TOOLCHAIN_URL }}
+      TOOLCHAIN_SHA256: ${{ vars.MOONBIT_TOOLCHAIN_SHA256 }}
       SEEDS_SHA256: 0a520a1c4a3dfc7bdb9f27ab6d7c1bc15e3ae81c798f47859a7af9b7994916c7
       DURATION: "300"
     steps:
@@ -56,12 +59,14 @@ jobs:
             }
           fi
 
-      - name: Restore the frozen toolchain
+      - name: Restore the pinned toolchain
         run: |
           set -euo pipefail
-          url="https://github.com/I3eg1nner/moonc-fuzz/releases/download/v0.2.0/$TOOLCHAIN_ASSET"
-          curl -fsSL -o "$RUNNER_TEMP/toolchain.tar.gz" "$url"
-          echo "$TOOLCHAIN_SHA256  $RUNNER_TEMP/toolchain.tar.gz" | sha256sum -c -
+          test -n "$TOOLCHAIN_URL"
+          curl -fsSL -o "$RUNNER_TEMP/toolchain.tar.gz" "$TOOLCHAIN_URL"
+          if [ -n "$TOOLCHAIN_SHA256" ]; then
+            echo "$TOOLCHAIN_SHA256  $RUNNER_TEMP/toolchain.tar.gz" | sha256sum -c -
+          fi
           mkdir -p "$RUNNER_TEMP/moonbit-pin"
           tar -xzf "$RUNNER_TEMP/toolchain.tar.gz" -C "$RUNNER_TEMP/moonbit-pin" --strip-components=1
           echo "MOON_HOME=$RUNNER_TEMP/moonbit-pin" >> "$GITHUB_ENV"

@@ -11,7 +11,7 @@ Date: 2026-11-21. 依据：本轮第 5 项。工具链 pin 未改。
 ## 内容（`.github/workflows/scheduled.yml`）
 
 - 触发：每日 cron + `workflow_dispatch`；
-- 工具链：v0.1.0 release 附件，sha256 校验；
+- 工具链：本机 pin（可选 CI 变量指向可访问副本；仓库不分发归档），sha256 可校验；
 - seed：仓库内 `seeds_min.tar.gz`（25 个模板 + dict），sha256 校验；
 - QEMU：`qemu-user-static`，`qemu-x86_64-static --version` 写入 artifact；
   若设置了 `QEMU_VERSION_PREFIX` 则要求版本前缀匹配，否则只记录不失败；

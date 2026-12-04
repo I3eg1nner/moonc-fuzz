@@ -161,7 +161,7 @@ F13/R-idem：1.0 仍复现；1372 fixed；1376 wedge；F2/F2b ERR[4064]。
 - f7：`expect_defect` 全 false，accept 显式断言 `defects:0`；1.0 已修，inverted-oracle 保留 15 cases。分类器级正控**未完成**：`@stager.is_defect` 不把构造的 0.10 stderr 文本判 defect，已删除空转测试，记为缺口。
 - must_reject：历史 65 条 `wrong_diagnostic`（诊断码漂移，例：E4064、E3001、E4003），本次现代化后实测 `wrong_diagnostic=0`、`negative_bad=0`。
 - issue_regress：`skipped=8`、`heavy_skipped=2`；heavy 为 1366/1155，其余为 68/45 needs_old、875 not_reproducible、1339 unclear 等。
-- 旧 pin 36/36 仅历史；当前门是 1.0 33/33。不能单独 push：CI 仍从 v0.1.0 资产恢复 0.10.20。
+- 旧 pin 36/36 仅历史；当前门是 1.0 33/33。CI 的 pinned job 为可选；仓库不再分发 0.10.20 归档。
 
 ## 归档（未上传）
 
@@ -207,7 +207,7 @@ F13/R-idem：1.0 仍复现；1372 fixed；1376 wedge；F2/F2b ERR[4064]。
 
 ### 归档与恢复
 
-- v0.2.0 archive 见 `findings/toolchain_archive.md`；
+- v0.2.0 本地 archive（不分发）见 `findings/toolchain_archive.md`；
 - 恢复 `/tmp/restore10b` accept core：`ok=true, checks=33`；
 - `moonc-prove` 可执行，1347 proof true。
 

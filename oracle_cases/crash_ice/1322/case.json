@@ -1,6 +1,5 @@
 {
   "issue": 1322,
-  "title": "ICE: native debug Array::push of #valtype record with enum fails in lower_array_make",
   "state": "open",
   "createdAt": "2026-10-08T11:04:41Z",
   "closedAt": null,

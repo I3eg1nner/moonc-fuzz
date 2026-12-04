@@ -1,6 +1,5 @@
 {
   "issue": 45,
-  "title": "Formatting: Big line with struct destructuring becomes syntax error",
   "state": "closed",
   "createdAt": "2023-08-18T23:38:07Z",
   "closedAt": "2023-08-21T02:44:54Z",

@@ -1,6 +1,5 @@
 {
   "issue": 836,
-  "title": "E0042 not triggering for dotted unknown attribute",
   "state": "closed",
   "category": "typecheck",
   "status": "reproduced",

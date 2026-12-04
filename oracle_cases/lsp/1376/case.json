@@ -1,6 +1,5 @@
 {
   "issue": 1376,
-  "title": "moon-lsp stops reading requests after an input decoding exception",
   "state": "open",
   "createdAt": "2026-11-18T10:23:53Z",
   "closedAt": null,

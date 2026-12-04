@@ -17,12 +17,12 @@ mutants：290 runs、0 同签名，原因 `no_predicate`（warning 不是 judge 
 `The trait A is not found`：fixed。
 
 | issue | status | command | rc/output | assertion |
-|---:|---|---|---|---|
+| ---: | --- | --- | --- | --- |
 | 1294 | **reproduced** | `rm -rf _build; moon test --target wasm-gc` | rc0; stderr `Warning (deprecated): use new` | warning must fire |
 | 945 | **fixed** | `moon info; grep -qF 'fn[T]' pkg.generated.mbti` | rc0; `fn[T]` | mbti contains `fn[T]` |
 | 447 | **fixed** | `moon run . --target wasm-gc -q` | rc0; 等价式 | 旧 `{ val, }` 不再解析；等价式运行 |
 | 551 | **fixed** | `moon check` | rc1; `The trait A is not found` | missing import 现在报错 |
-| 836 | **reproduced** | `moon check 2>&1 | grep -c 'invalid_attribute'` | rc0; count=1 | 只有 `#aaa` 报 0042，`#aaa.aaa` 漏 |
+| 836 | **reproduced** | `moon check 2>&1 \| grep -c 'invalid_attribute'` | rc0; count=1 | 只有 `#aaa` 报 0042，`#aaa.aaa` 漏 |
 
 **F1b 60 条里另有 #1347 reproduced**（`moonc-prove` emit-only 输出
 `a /\ b \/ c`，丢括号；见下）和 #547/#208 fixed；它们记录在 F4。
@@ -32,82 +32,82 @@ mutants：290 runs、0 同签名，原因 `no_predicate`（warning 不是 judge 
 同一 reason 最多出现 2 次；每条都有 attempted command。结论：
 
 | 分类 | 数量 |
-|---|---:|
+| --- | ---: |
 | rebuilt | 0 |
 | blocked_by_deps | 30 |
 | unclear | 6 |
 | not_a_bug | 0 |
 
 
-| issue | decision | title | 缺什么 / attempted command |
-|---:|---|---|---|
-| 1343 | **blocked_by_deps** | ICE: native debug regalloc 'requires more GPR patch scratch registers' when a call passes  | needs a native test package with 13 #valtype args; issue omits the test harness/pipeline（`moon test --target native`） |
-| 1327 | **blocked_by_deps** | ICE: Sys_error "No such file or directory" when building with --target llvm (std bundle di | needs an LLVM release bundle and `--target llvm`; pin only has the native std bundle（`moon build --target llvm`） |
-| 1308 | **blocked_by_deps** | ICE: Machine_of_clam_lower.lower_break: "break value is required for scalar loop" | needs a scalar labelled loop with `break value`; the issue code is old `loop` syntax and current parser rejects it before lowering（`moonc syncheck main.mbt`） |
-| 1304 | **blocked_by_deps** | ICE: Moonc.Hashed_type.Unresolved_type_variable on malformed lexmatch arms (string-literal | needs lexmatch with string-literal tuple patterns; no current parser form, old frontend only（`moonc syncheck main.mbt`） |
-| 1291 | **blocked_by_deps** | ICE: Ctype.Unify when `extend`ing two trait methods that both conflict with existing regul | needs two conflicting trait methods plus `extend` in a package; body gives no complete module（`moon check`） |
-| 1289 | **blocked_by_deps** | ICE: native test link fails when layout table exceeds 22-bit offset | needs a package whose layout table exceeds 22-bit offsets; generator/package not supplied（`moon build --target native`） |
-| 1286 | **unclear** | ICE: `moonc` raise Sys_error(No such file or directory) directly | needs a triggering cwd/path for Sys_error; no path or file layout in body（`moon build`） |
-| 1272 | **blocked_by_deps** | ICE: output_value: integer cannot be read back on 32-bit platform | needs a 32-bit host; current host is x86_64 and the bug is output_value truncation there（`moon build --target native`） |
-| 1266 | **blocked_by_deps** | ICE: moonc crashes when ```argument \|> tuple struct constructor``` | needs `argument |> tuple struct constructor`; the 2025 pipe syntax is not accepted by current parser（`moonc syncheck main.mbt`） |
-| 1137 | **blocked_by_deps** | ICE: Key_not_found in link-core with `try/catch` on non-raising body (debug mode, wasm/was | needs a full test package for a try/catch on a non-raising body; only a fragment is given（`moon test --target wasm-gc`） |
-| 1134 | **unclear** | ICE: The latest compiler appears to have internal problems with previous builds | reported only against stale previous builds; clean rebuild does not reproduce（`rm -rf _build; moon build`） |
-| 1133 | **blocked_by_deps** | ICE: Key_not_found in link-core when optional Array[T] parameter has no default value (JS  | needs a JS package with optional Array[T] lacking a default; moon.pkg/args not in body（`moon test --target js`） |
-| 1121 | **unclear** | ICE: moonc link-core Error: Not_found | link-core Not_found; body has no source or command（`moonc link-core`） |
-| 1081 | **blocked_by_deps** | ICE: moon coverage analyze cannot find symbols for enum variants with specific patterns | needs coverage-instrumented artifacts and enum variants; not a standalone source（`moon coverage analyze`） |
-| 1072 | **blocked_by_deps** | ICE: LLVM build target fail - No llvm release bundle | needs the absent LLVM release bundle（`moon build --target llvm`） |
-| 1071 | **blocked_by_deps** | ICE:  `moon coverage analyze` failed with `AnyType::main() -> NonUnitType` | needs coverage instrumentation and a main returning non-Unit（`moon coverage analyze`） |
-| 1041 | **unclear** | ICE: Compiler crash on moon build --target js | JS-target compiler crash; no source in body（`moon build --target js`） |
-| 1035 | **unclear** | Error: File "moonc.ml", line 206536, characters 34-40: Assertion failed | assertion line 206536; body gives no minimal input/stack context（`moonc build-package`） |
-| 1001 | **blocked_by_deps** | ICE: miscompile in wasm-gc | wasm-gc miscompile; needs the full module and expected output not in body（`moon run --target wasm-gc`） |
-| 996 | **blocked_by_deps** | ICE: cast a closure to an empty trait object | closure cast to empty trait object; issue code uses removed cast syntax（`moonc syncheck main.mbt`） |
-| 973 | **unclear** | ICE: | empty issue body, no repro or command（`none`） |
-| 972 | **unclear** | ICE: | empty issue body, no repro or command（`none`） |
-| 970 | **unclear** | ICE: moon build | `moon build` only; no source or error（`moon build`） |
-| 949 | **unclear** | ICE: failed when building project | failed build project; no source or error text（`moon build`） |
-| 925 | **blocked_by_deps** | ICE: ^-char in match using regex crashes compiler | regex `^-` in match; old regex/pattern syntax, not accepted now（`moonc syncheck main.mbt`） |
-| 899 | **blocked_by_deps** | ICE: continue with a labelled loop | labelled continue; old loop syntax plus external array/buffer packages（`moon check`） |
-| 887 | **unclear** | ICE: moon test trigger ICE | `moon test` ICE; no test file/package（`moon test`） |
-| 821 | **blocked_by_deps** | ICE: "%async.run" cause compile failure | `%async.run` intrinsic; needs the async package and old intrinsic form（`moon build --target native`） |
-| 804 | **blocked_by_deps** | ICE: `letrec` | `letrec`; syntax removed from current parser（`moonc syncheck main.mbt`） |
-| 800 | **blocked_by_deps** | ICE: async local function that returns a trait object with error causes ICE | async local fn returning trait object with error; needs async package and old syntax（`moon test --target js`） |
-| 796 | **blocked_by_deps** | ICE: `... as B` where `B` is a type alias for `&A` cause ICE | `... as B` alias form; old syntax removed（`moonc syncheck main.mbt`） |
-| 784 | **blocked_by_deps** | ICE: Stack overflow when compiling large functions with C backend (over 200,000 lines) | 200,000-line C backend function; exceeds 15-min reconstruction budget and needs a large C harness（`moon build --target native`） |
-| 780 | **unclear** | ICE: randomly occurred `parse_patch` error | parse_patch error described as random; no stable input or seed（`moonc build-package`） |
-| 779 | **blocked_by_deps** | ICE: Array Pattern for `FixedArray` | FixedArray array pattern; old pattern syntax and package（`moonc syncheck main.mbt`） |
-| 181 | **blocked_by_deps** | printing char beyond `U+10000` causes `moon run` to panic | printing char beyond U+10000; needs a specific console/encoding host and runtime output（`moon run main.mbt`） |
-| 101 | **blocked_by_deps** | Fatal error: exception File "lib/xml/mir/monofy.ml": Assertion failed | old xml/monofy compiler path; this is an old compiler build, not the pinned moonc（`moonc build-package`） |
+| issue | decision | link | 缺什么 / attempted command |
+| ---: | --- | --- | --- |
+| 1343 | **blocked_by_deps** | [#1343](https://github.com/moonbitlang/moonbit-docs/issues/1343) | needs a native test package with 13 #valtype args; issue omits the test harness/pipeline（`moon test --target native`） |
+| 1327 | **blocked_by_deps** | [#1327](https://github.com/moonbitlang/moonbit-docs/issues/1327) | needs an LLVM release bundle and `--target llvm`; pin only has the native std bundle（`moon build --target llvm`） |
+| 1308 | **blocked_by_deps** | [#1308](https://github.com/moonbitlang/moonbit-docs/issues/1308) | needs a scalar labelled loop with `break value`; the issue code is old `loop` syntax and current parser rejects it before lowering（`moonc syncheck main.mbt`） |
+| 1304 | **blocked_by_deps** | [#1304](https://github.com/moonbitlang/moonbit-docs/issues/1304) | needs lexmatch with string-literal tuple patterns; no current parser form, old frontend only（`moonc syncheck main.mbt`） |
+| 1291 | **blocked_by_deps** | [#1291](https://github.com/moonbitlang/moonbit-docs/issues/1291) | needs two conflicting trait methods plus `extend` in a package; body gives no complete module（`moon check`） |
+| 1289 | **blocked_by_deps** | [#1289](https://github.com/moonbitlang/moonbit-docs/issues/1289) | needs a package whose layout table exceeds 22-bit offsets; generator/package not supplied（`moon build --target native`） |
+| 1286 | **unclear** | [#1286](https://github.com/moonbitlang/moonbit-docs/issues/1286) | needs a triggering cwd/path for Sys_error; no path or file layout in body（`moon build`） |
+| 1272 | **blocked_by_deps** | [#1272](https://github.com/moonbitlang/moonbit-docs/issues/1272) | needs a 32-bit host; current host is x86_64 and the bug is output_value truncation there（`moon build --target native`） |
+| 1266 | **blocked_by_deps** | [#1266](https://github.com/moonbitlang/moonbit-docs/issues/1266) | needs `argument \|> tuple struct constructor`; the 2025 pipe syntax is not accepted by current parser（`moonc syncheck main.mbt`） |
+| 1137 | **blocked_by_deps** | [#1137](https://github.com/moonbitlang/moonbit-docs/issues/1137) | needs a full test package for a try/catch on a non-raising body; only a fragment is given（`moon test --target wasm-gc`） |
+| 1134 | **unclear** | [#1134](https://github.com/moonbitlang/moonbit-docs/issues/1134) | reported only against stale previous builds; clean rebuild does not reproduce（`rm -rf _build; moon build`） |
+| 1133 | **blocked_by_deps** | [#1133](https://github.com/moonbitlang/moonbit-docs/issues/1133) | needs a JS package with optional Array[T] lacking a default; moon.pkg/args not in body（`moon test --target js`） |
+| 1121 | **unclear** | [#1121](https://github.com/moonbitlang/moonbit-docs/issues/1121) | link-core Not_found; body has no source or command（`moonc link-core`） |
+| 1081 | **blocked_by_deps** | [#1081](https://github.com/moonbitlang/moonbit-docs/issues/1081) | needs coverage-instrumented artifacts and enum variants; not a standalone source（`moon coverage analyze`） |
+| 1072 | **blocked_by_deps** | [#1072](https://github.com/moonbitlang/moonbit-docs/issues/1072) | needs the absent LLVM release bundle（`moon build --target llvm`） |
+| 1071 | **blocked_by_deps** | [#1071](https://github.com/moonbitlang/moonbit-docs/issues/1071) | needs coverage instrumentation and a main returning non-Unit（`moon coverage analyze`） |
+| 1041 | **unclear** | [#1041](https://github.com/moonbitlang/moonbit-docs/issues/1041) | JS-target compiler crash; no source in body（`moon build --target js`） |
+| 1035 | **unclear** | [#1035](https://github.com/moonbitlang/moonbit-docs/issues/1035) | assertion line 206536; body gives no minimal input/stack context（`moonc build-package`） |
+| 1001 | **blocked_by_deps** | [#1001](https://github.com/moonbitlang/moonbit-docs/issues/1001) | wasm-gc miscompile; needs the full module and expected output not in body（`moon run --target wasm-gc`） |
+| 996 | **blocked_by_deps** | [#996](https://github.com/moonbitlang/moonbit-docs/issues/996) | closure cast to empty trait object; issue code uses removed cast syntax（`moonc syncheck main.mbt`） |
+| 973 | **unclear** | [#973](https://github.com/moonbitlang/moonbit-docs/issues/973) | empty issue body, no repro or command（`none`） |
+| 972 | **unclear** | [#972](https://github.com/moonbitlang/moonbit-docs/issues/972) | empty issue body, no repro or command（`none`） |
+| 970 | **unclear** | [#970](https://github.com/moonbitlang/moonbit-docs/issues/970) | `moon build` only; no source or error（`moon build`） |
+| 949 | **unclear** | [#949](https://github.com/moonbitlang/moonbit-docs/issues/949) | failed build project; no source or error text（`moon build`） |
+| 925 | **blocked_by_deps** | [#925](https://github.com/moonbitlang/moonbit-docs/issues/925) | regex `^-` in match; old regex/pattern syntax, not accepted now（`moonc syncheck main.mbt`） |
+| 899 | **blocked_by_deps** | [#899](https://github.com/moonbitlang/moonbit-docs/issues/899) | labelled continue; old loop syntax plus external array/buffer packages（`moon check`） |
+| 887 | **unclear** | [#887](https://github.com/moonbitlang/moonbit-docs/issues/887) | `moon test` ICE; no test file/package（`moon test`） |
+| 821 | **blocked_by_deps** | [#821](https://github.com/moonbitlang/moonbit-docs/issues/821) | `%async.run` intrinsic; needs the async package and old intrinsic form（`moon build --target native`） |
+| 804 | **blocked_by_deps** | [#804](https://github.com/moonbitlang/moonbit-docs/issues/804) | `letrec`; syntax removed from current parser（`moonc syncheck main.mbt`） |
+| 800 | **blocked_by_deps** | [#800](https://github.com/moonbitlang/moonbit-docs/issues/800) | async local fn returning trait object with error; needs async package and old syntax（`moon test --target js`） |
+| 796 | **blocked_by_deps** | [#796](https://github.com/moonbitlang/moonbit-docs/issues/796) | `... as B` alias form; old syntax removed（`moonc syncheck main.mbt`） |
+| 784 | **blocked_by_deps** | [#784](https://github.com/moonbitlang/moonbit-docs/issues/784) | 200,000-line C backend function; exceeds 15-min reconstruction budget and needs a large C harness（`moon build --target native`） |
+| 780 | **unclear** | [#780](https://github.com/moonbitlang/moonbit-docs/issues/780) | parse_patch error described as random; no stable input or seed（`moonc build-package`） |
+| 779 | **blocked_by_deps** | [#779](https://github.com/moonbitlang/moonbit-docs/issues/779) | FixedArray array pattern; old pattern syntax and package（`moonc syncheck main.mbt`） |
+| 181 | **blocked_by_deps** | [#181](https://github.com/moonbitlang/moonbit-docs/issues/181) | printing char beyond U+10000; needs a specific console/encoding host and runtime output（`moon run main.mbt`） |
+| 101 | **blocked_by_deps** | [#101](https://github.com/moonbitlang/moonbit-docs/issues/101) | old xml/monofy compiler path; this is an old compiler build, not the pinned moonc（`moonc build-package`） |
 
 ### F2 out-of-scope 20 条抽样
 
-| issue | decision | title | 缺什么 / attempted command |
-|---:|---|---|---|
+| issue | decision | link | 缺什么 / attempted command |
+| ---: | --- | --- | --- |
 
-| 594 | **blocked_by_deps** | [ICE] when parsing `fn { => 2 }` | `fn { => 2 }` is old closure syntax; current parser rejects it before any ICE（`moonc syncheck main.mbt`） |
-| 681 | **blocked_by_deps** | Build LLVM Failed | needs LLVM release bundle; pin has no llvm target bundle（`moon build --target llvm`） |
-| 1031 | **blocked_by_deps** | [vscode] Multiple moon.mod.json project broken with select backend | VSCode multi-module/select-backend state; needs an extension workspace, not a compiler program（`moon build`） |
-| 540 | **unclear** | [compiler] warn-list number not match its description | warn-list numeric/description table mismatch; no source or warning id in body（`moon check --warn-list`） |
-| 862 | **unclear** | [LSP] Failure to render large chunks of code | LSP rendering large chunks is a VSCode UI issue; no LSP request bytes（`moon-lsp --stdio`） |
-| 437 | **blocked_by_deps** | error: compile an async fn | async fn compile error; needs async package and old async syntax（`moon build --target native`） |
-| 550 | **blocked_by_deps** | [ICE] Compiler error on wasm-gc target but not on native | wasm-gc ICE but native works; body lacks the source/module needed to split backends（`moon build --target wasm-gc`） |
-| 1338 | **blocked_by_deps** | Native runtime: moonbit_make_ref_valtype_array_raw under-allocates by 4 bytes on 32-bit ta | 32-bit-only heap overflow; host is x86_64（`moon build --target native`） |
-| 1337 | **blocked_by_deps** | Native runtime: moonbit_get_ms_since_epoch (`@env.now()`) wraps around on 32-bit targets | 32-bit `@env.now()` wrap; host is x86_64（`moon run --target native`） |
-| 60 | **blocked_by_deps** | Build fails when binding external functions with float return type | needs a native C stub for float-returning extern FFI（`moon build --target native`） |
-| 128 | **not_a_bug** | `pkg.json` import should change the schema to array | schema-change feature request, not a defect repro（`none`） |
-| 1345 | **unclear** | JS source map: two source lines mapped to the same generated position, so breakpoints can' | JS source-map breakpoint mapping; needs VSCode debugger/source-map consumer（`node`） |
-| 1130 | **unclear** | LSP reports "Type has no method" for #cfg-gated FFI functions | LSP diagnostic for #cfg-gated FFI; needs a .mbti/config setup（`moon-lsp --stdio`） |
-| 803 | **unclear** | [VSCode LSP] Can't complete `raise` keyword in type annotation. | LSP completion for `raise`; editor feature, not compiler behavior（`moon-lsp --stdio`） |
-| 687 | **unclear** | [VSCode LSP] warn-list unavailable in moon.mod.json | VSCode LSP warn-list config; needs extension settings（`moon-lsp --stdio`） |
-| 421 | **blocked_by_deps** | error: compile an async fn | async fn compile error; needs async package/source（`moon build --target native`） |
-| 1064 | **unclear** | moonbit-lsp can't `run` main function  for single main.mbt without `moon.pkg.json` | LSP run main without moon.pkg; needs single-file module layout（`moon-lsp --stdio`） |
-| 340 | **blocked_by_deps** | ICE when having extern function of other targets  | extern function for another target; needs per-target stub/package（`moon build --target native`） |
-| 878 | **blocked_by_deps** | [moon test] define `Bool` type will encounter compile error in native backend | native Bool type compile error; body lacks package/source（`moon build --target native`） |
-| 914 | **blocked_by_deps** | FFI functions returning Int64/UInt64 are not properly converted from JavaScript numbers | JS FFI parseInt Int64 conversion; needs JS host/stub（`moon run --target js`） |
+| 594 | **blocked_by_deps** | [#594](https://github.com/moonbitlang/moonbit-docs/issues/594) | `fn { => 2 }` is old closure syntax; current parser rejects it before any ICE（`moonc syncheck main.mbt`） |
+| 681 | **blocked_by_deps** | [#681](https://github.com/moonbitlang/moonbit-docs/issues/681) | needs LLVM release bundle; pin has no llvm target bundle（`moon build --target llvm`） |
+| 1031 | **blocked_by_deps** | [#1031](https://github.com/moonbitlang/moonbit-docs/issues/1031) | VSCode multi-module/select-backend state; needs an extension workspace, not a compiler program（`moon build`） |
+| 540 | **unclear** | [#540](https://github.com/moonbitlang/moonbit-docs/issues/540) | warn-list numeric/description table mismatch; no source or warning id in body（`moon check --warn-list`） |
+| 862 | **unclear** | [#862](https://github.com/moonbitlang/moonbit-docs/issues/862) | LSP rendering large chunks is a VSCode UI issue; no LSP request bytes（`moon-lsp --stdio`） |
+| 437 | **blocked_by_deps** | [#437](https://github.com/moonbitlang/moonbit-docs/issues/437) | async fn compile error; needs async package and old async syntax（`moon build --target native`） |
+| 550 | **blocked_by_deps** | [#550](https://github.com/moonbitlang/moonbit-docs/issues/550) | wasm-gc ICE but native works; body lacks the source/module needed to split backends（`moon build --target wasm-gc`） |
+| 1338 | **blocked_by_deps** | [#1338](https://github.com/moonbitlang/moonbit-docs/issues/1338) | 32-bit-only heap overflow; host is x86_64（`moon build --target native`） |
+| 1337 | **blocked_by_deps** | [#1337](https://github.com/moonbitlang/moonbit-docs/issues/1337) | 32-bit `@env.now()` wrap; host is x86_64（`moon run --target native`） |
+| 60 | **blocked_by_deps** | [#60](https://github.com/moonbitlang/moonbit-docs/issues/60) | needs a native C stub for float-returning extern FFI（`moon build --target native`） |
+| 128 | **not_a_bug** | [#128](https://github.com/moonbitlang/moonbit-docs/issues/128) | schema-change feature request, not a defect repro（`none`） |
+| 1345 | **unclear** | [#1345](https://github.com/moonbitlang/moonbit-docs/issues/1345) | JS source-map breakpoint mapping; needs VSCode debugger/source-map consumer（`node`） |
+| 1130 | **unclear** | [#1130](https://github.com/moonbitlang/moonbit-docs/issues/1130) | LSP diagnostic for #cfg-gated FFI; needs a .mbti/config setup（`moon-lsp --stdio`） |
+| 803 | **unclear** | [#803](https://github.com/moonbitlang/moonbit-docs/issues/803) | LSP completion for `raise`; editor feature, not compiler behavior（`moon-lsp --stdio`） |
+| 687 | **unclear** | [#687](https://github.com/moonbitlang/moonbit-docs/issues/687) | VSCode LSP warn-list config; needs extension settings（`moon-lsp --stdio`） |
+| 421 | **blocked_by_deps** | [#421](https://github.com/moonbitlang/moonbit-docs/issues/421) | async fn compile error; needs async package/source（`moon build --target native`） |
+| 1064 | **unclear** | [#1064](https://github.com/moonbitlang/moonbit-docs/issues/1064) | LSP run main without moon.pkg; needs single-file module layout（`moon-lsp --stdio`） |
+| 340 | **blocked_by_deps** | [#340](https://github.com/moonbitlang/moonbit-docs/issues/340) | extern function for another target; needs per-target stub/package（`moon build --target native`） |
+| 878 | **blocked_by_deps** | [#878](https://github.com/moonbitlang/moonbit-docs/issues/878) | native Bool type compile error; body lacks package/source（`moon build --target native`） |
+| 914 | **blocked_by_deps** | [#914](https://github.com/moonbitlang/moonbit-docs/issues/914) | JS FFI parseInt Int64 conversion; needs JS host/stub（`moon run --target js`） |
 
 ## F3 跨仓库 triage
 
 | # | 结论 | pin 上做了什么 | 三档 |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | moon#2527 | **blocked_by_deps** | 需要 QRFlux 全仓库 + Node cjs 脚本；未带入完整仓库，无法重建 | 未定 |
 | async#732 | **blocked_by_deps** | 需要 TCP server + 两个并发客户端；issue 只有 server 片段 | 未定 |
 | async#725 | **blocked_by_deps** | 需要 Linux aarch64 + 30 s inotify churn；本机 x86_64 | 未定 |
@@ -123,7 +123,7 @@ core 303 条 defect-keyword 的 20 条抽样：0 rebuilt、9 blocked_by_deps、
 fixed：
 
 | issue | pin result | category | 证据 |
-|---:|---|---|---|
+| ---: | --- | --- | --- |
 | 1347 | **reproduced** | wrong-code | `moonc-prove` emit-only 输出 `a /\ b \/ c`，括号丢失 |
 | 836 | **reproduced** | typecheck | `moon check` 只有 1 个 `[0042]`；`#aaa.aaa` 无诊断 |
 | 547 | **fixed** | typecheck | `moon check/build --target wasm-gc` rc0；现代 alias 接受 |
@@ -138,7 +138,7 @@ fixed：
 ### 合并召回
 
 | 轮次 | 样本 | labeled defect | pin-confirmed |
-|---|---:|---:|---:|
+| --- | ---: | ---: | ---: |
 | 第一轮 | 40 | 6 | 4（1294/945/447/551） |
 | 第二轮 | 60 | 8 | 4（1347/836/547/208） |
 | **合计** | **100** | **14（14%）** | **8（8%）** |

@@ -1,6 +1,5 @@
 {
   "issue": 1347,
-  "title": "moonc prove drops parentheses around || under &&",
   "state": "open",
   "category": "miscompile",
   "status": "reproduced",

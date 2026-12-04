@@ -1,6 +1,5 @@
 {
   "issue": 1364,
-  "title": "ICE: invalid UTF-8 in a `.mbt.md` file reaches Basic_utf8_decode.MalFormed",
   "state": "open",
   "createdAt": "2026-11-13T07:52:15Z",
   "closedAt": null,

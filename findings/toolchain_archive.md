@@ -1,8 +1,15 @@
-# Freezing the pinned toolchain
+# Freezing the pinned toolchain (local only)
 
-Date: 2026-11-19. Archive:
+Date: 2026-11-19. Local archive example:
 `moonbit-0.1.20261104-linux-x86_64.tar.gz`, 222,214,904 bytes,
 sha256 `4b1aee737cb004df8a220ae6d8fab69646a8a153d72ab969e56735cbae4bee4f`.
+
+> **Distribution status:** the archive is **not distributed** by this repository.
+> It was removed from the public release because `moonc` is a closed-source
+> compiler and no written redistribution permission was available. The script
+> below is for local, self-use archives only. Do not upload the resulting
+> tarball to this repository, a release, a CI artifact, or a public mirror.
+> See `THIRD_PARTY_NOTICES.md`.
 
 ## The problem this closes
 
@@ -88,13 +95,23 @@ defects remain checkable against the same binary they were found on.
 
 ## Where it lives
 
-Attached to the `v0.1.0` release of
-`I3eg1nner/moonc-fuzz` on GitHub. The `pinned-evidence` CI job downloads it,
-verifies the sha256 and runs `accept --profile core` (15 of 18 gates); run
+The archive is **not stored in git and not attached to any public release**.
+The repository does not distribute it: 222 MB in git would be paid for on every
+clone, and the compiler's redistribution terms are unclear.
+
+Local use only:
+
+```bash
+scripts/archive_toolchain.sh /tmp      # create a local archive from your MOON_HOME
+scripts/verify_toolchain_archive.sh /tmp/moonbit-*-linux-x86_64.tar.gz
+```
+
+The `pinned-evidence` CI job is opt-in: it runs only when the repository
+variable `MOONBIT_TOOLCHAIN_URL` points at a toolchain the maintainer is allowed
+to access. The default workflow does not download or publish the archive. The
+first historical green run was
 [44570253756](https://github.com/I3eg1nner/moonc-fuzz/actions/runs/44570253756)
-is the first green one (2026-11-19, 3m23s). The repository does not track the tarball:
-222 MB in git would be paid for on every clone, and release assets are the
-right place for a binary artifact.
+(2026-11-19, 3m23s).
 
 ## What this changes about the claims
 
@@ -108,13 +125,14 @@ right place for a binary artifact.
   dependencies on this host change, the archive's binaries may stop working;
   the archive freezes the compiler, not the operating system.
 
-## v0.2.0 — 1.0 RC1 archive
+## v0.2.0 — 1.0 RC1 local archive
 
 - Version: `moon 0.1.20261126 (ccd306a 2026-11-26)` /
   `moonc v1.0.0-rc1+3c0520448 (2026-11-26)`
-- Asset: `moonbit-0.1.20261126-linux-x86_64.tar.gz`
+- Local file name: `moonbit-0.1.20261126-linux-x86_64.tar.gz`
 - Size: 227 MB
 - sha256: `22e7ac334229ca4abca39d565e04839a6d7c890182945b17610108615a8213ce`
 - Includes `bin/moonc-prove` and `lib/why3` (1347 proof gate).
 - Excludes the host-local `bin/node` symlink and all non-toolchain symlinks.
+- **Not distributed**; the public release asset was removed.
 - v0.1.0 numbers above are historical and unchanged.

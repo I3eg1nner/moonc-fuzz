@@ -1,6 +1,5 @@
 {
   "issue": 1155,
-  "title": "Native target: array length silently truncated to 28 bits, causing SIGABRT for allocations >= 256MB",
   "state": "open",
   "createdAt": "2026-03-15T10:46:42Z",
   "closedAt": null,

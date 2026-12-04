@@ -1,6 +1,5 @@
 {
   "issue": 415,
-  "title": "%identity function-typed coercion invalid wasm module",
   "state": "open",
   "category": "miscompile",
   "status": "reproduced",

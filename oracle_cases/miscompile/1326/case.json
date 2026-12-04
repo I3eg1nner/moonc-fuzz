@@ -1,6 +1,5 @@
 {
   "issue": 1326,
-  "title": "Native release: UInt taken from UInt? is treated as signed (to_uint64 sign-extends, >> is arithmetic)",
   "state": "open",
   "createdAt": "2026-10-13T12:55:33Z",
   "closedAt": null,

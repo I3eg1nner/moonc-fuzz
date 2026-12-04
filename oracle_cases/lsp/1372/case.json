@@ -1,6 +1,5 @@
 {
   "issue": 1372,
-  "title": "moon-lsp hangs at 100% CPU in format-nth when the last top-level block has no trailing newline",
   "state": "open",
   "createdAt": "2026-11-15T22:13:15Z",
   "closedAt": null,

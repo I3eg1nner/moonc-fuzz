@@ -1,6 +1,5 @@
 {
   "issue": 1344,
-  "title": "ICE: native debug 'aggregate stub wrapper arguments are not lowered' for extern \"C\" taking V128",
   "state": "open",
   "createdAt": "2026-10-30T10:55:02Z",
   "closedAt": null,
