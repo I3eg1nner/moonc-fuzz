@@ -869,7 +869,7 @@ test "evidence cap skips non-candidates but never candidates" {
     stdout_full_len: 0L,
     stdout_truncated: false,
   }
-  assert_true(save_crash(cfg, pb, "t1", r, src, 0))
+  assert_true(save_crash(cfg, pb, "t1", r, src, 0, ""))
   assert_eq(pb.written, 3)
   assert_eq(pb.forced, 1)
   assert_true(@fs.path_exists(join(corpus, @corpus.sha1_hex(src) + ".mbt")))

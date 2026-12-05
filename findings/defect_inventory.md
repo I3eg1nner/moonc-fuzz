@@ -26,6 +26,12 @@ Host：Linux x86_64。
 | **F10** `format-nth` 100% CPU 自旋 | F10 + 7 个 format-nth 变体（多块/CRLF/emoji/长行等） | `moonbit-lsp/format-nth` 的最后一个块无结尾换行 | 无响应，server CPU 99–100%，stderr 无异常；补 `\n` 即恢复 | 3/3 | 纯 LSP 格式化路径；CLI `moon fmt` 正常。上游 #1372 |
 | **F11 / F12** LSP 解码异常逃逸，stdio 循环卡死 | F11（`params` 为 JSON 标量）、F12（BOM/顶层非对象/坏头部等 14 个 DESYNC 形状） | 请求帧转换抛异常，逃出 `Lsp__Io.Make.read` | 无响应，CPU ~0%，进程存活、stdout 不 EOF，后续完整请求不被读取；stderr `Internal error: Uncaught exception.` | F11 3/3；F12 3/3 | **同一根因的两个入口**，不是两个独立根因；F11 在 `Packet.t_of_fields`（`invalid structured value`），F12 在 `t_of_yojson`（`invalid packet`）或 `read_header`（`content length absent`）。上游 #1376（合并） |
 
+2026-12-05: 给 SIG 崩溃加 faulting-frame hash 后，F1 的 seed 分出了第三个
+crash site **F1c**（top frame `parse_argument`，100 B）。stable 1.0 RC1 与
+0.10.20 均 3/3 SIGSEGV；nightly 2026-12-04 已修（rc 2）。它不是新的独立根因
+声明，但证明旧的 `crash|SIG|rc=-11` 会把不同 crash site 合并。见
+`poc/f1c_pkg_parse_argument_segv/`。
+
 ### P1：formatter 插值复杂度（性能异常，不是正确性缺陷）
 
 | 输入 | 本次 3 次中位数（插值） | regress 同轮对照（纯串） |
@@ -34,6 +40,10 @@ Host：Linux x86_64。
 | 2,048 段插值 | 14.58 s | 纯串约 5 ms |
 
 1024→2048 约 9.6x。只声称这两个实测点，不推渐近阶数。上游 #1370。
+
+2026-12-04 复测：`latest` 稳定版 1.0 RC1（2026-11-26）仍为 1.61 s / 15.31 s
+（约 9.5x）；同日 nightly（`+83afb35d9-nightly`）已降到 4–6 ms。上游 #1370
+已按 fixed 关闭，但修复尚未进入 `latest`。详见 `findings/p1_retest_1_0.md`。
 
 ## 2. 计数口径
 

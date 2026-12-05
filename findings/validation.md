@@ -13,12 +13,17 @@ where relevant, a 6 GiB `RLIMIT_AS` so a reproduction cannot take down the host.
 | **F5-a** | `cd poc/f5_prefix_plus && moonc syncheck u.mbt` | **5/5 rc=0** | prefix `+` parses |
 | **F5-b** | `moonc check -no-mi -pkg f5/p -i prelude.mi u.mbt` | **5/5 rc=2** | `The value identifier ~+ is unbound` |
 | **F5-c** | `moonfmt u.mbt -o u1.mbt && moonc syncheck u1.mbt` | **5/5**: formatted output contains `~+`, re-parse rc=2 (`E3001`) | printer emits an unlexable internal name |
-| **P1** | interpolation k=1024 / k=2048, `moonfmt`, 5 runs | **1,576 ms / 15,072 ms** median | plain-string controls **7.5 ms / 6.2 ms**; same binary, same host |
+| **P1** | interpolation k=512 / k=1024 / k=2048, `moonfmt`, 3–5 runs | **0.10.20: 1,576 / 15,072 ms**; **1.0 latest stable: 130 / 1,607 / 15,309 ms**; **1.0 nightly 2026-12-04: 4–6 ms (fixed)** | plain-string controls 5–8 ms throughout; the fixed nightly build is flat across all three sizes. See `p1_retest_1_0.md` |
 | **F6** | `cd pkg && moon test --target native` on `WeiR-h/moonldif@0.7.6` | **5/5 + 3/3 clean-fixture runs**, driver rc=1 | `Machine_error(... reject_export_type_containing_unsupported_callback ...)`; module-wide `moon build --target native` fails with the same signature (rc=255), while package-scoped `moon build --target native src` succeeds. Not test-mode-only; still a diagnostic/tooling defect, not a miscompile |
 
-All six reported findings are reproducible 5/5 under the stated caps.  F2's
-exit code is the driver's mapping; the ICE banner is the discriminator.  F3's
-uncapped RSS measurement is a control, not part of the five capped runs.
+All six reported findings are reproducible 5/5 under the stated caps on the
+original 0.10.20 pin.  F2's exit code is the driver's mapping; the ICE banner
+is the discriminator.  F3's uncapped RSS measurement is a control, not part of
+the five capped runs.
+
+P1 has a version boundary as of 2026-12-04: it is still present in the published
+`latest` 1.0 RC1 build (1.61 s → 15.31 s, ~9.5x) but fixed in the same day's
+nightly (4–6 ms).  See `p1_retest_1_0.md`.
 
 Reproduce:
 

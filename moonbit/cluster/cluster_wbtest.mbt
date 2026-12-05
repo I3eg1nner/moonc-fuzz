@@ -10,6 +10,18 @@ test "F1/F1b merge: signal with no text" {
 }
 
 ///|
+test "faulting-stack hash separates same-signal crashes" {
+  let a = crash_signature_with_stack("SIG", -11, "", "", "stack-a")
+  let b = crash_signature_with_stack("SIG", -11, "", "", "stack-b")
+  let same = crash_signature_with_stack("SIG", -11, "", "", "stack-a")
+  assert_true(a != b)
+  assert_eq(a, same)
+  assert_true(a.contains("|stack=stack-a"))
+  // No backtrace means the historical signature is preserved.
+  assert_eq(crash_signature_with_stack("SIG", -11, "", "", ""), "crash|SIG|rc=-11")
+}
+
+///|
 test "F2/F2b merge on the exception constructor" {
   let a = crash_signature(
     "ICE", 199, "Oops, the compiler has encountered an exception\nError: Invalid_argument(\"Char.chr\")\n",

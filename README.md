@@ -11,8 +11,9 @@ MoonBit。Python 参考实现和归档 pilot 在 `python-reference` 分支，不
 - 仓库：<https://github.com/I3eg1nner/moonc-fuzz>
 - 包：<https://mooncakes.io/docs/I3eg1nner/mbtfuzz>（`moon add I3eg1nner/mbtfuzz`）
 - 许可证：Apache-2.0
-- 固定工具链：`moon 0.1.20261104 (940aa18)`、`moonc v0.10.20+65efd5b93`、
-  `moonrun 0.1.20261104`
+- 当前门禁工具链：`moon 0.1.20261126 (ccd306a)`、`moonc v1.0.0-rc1+3c0520448`、
+  `moonrun 0.1.20261126`；历史复现数据固定在 `0.10.20`，1.0 重基线见
+  `findings/rebaseline_1_0.md`
 - 当前覆盖结果：`camlMoonc*` 函数符号 7,916 / 26,611 = 29.75%
 
 ## 1. 方法
@@ -34,7 +35,8 @@ MoonBit。Python 参考实现和归档 pilot 在 `python-reference` 分支，不
 
 ## 2. 快速开始
 
-需要 `moon`/`moonc`，版本不低于 0.10.16；本文数据固定在 0.10.20。
+需要 `moon`/`moonc`；当前门禁使用 1.0 RC1（`moonc v1.0.0-rc1+3c0520448`），
+历史数字来自 0.10.20。1.0 重基线见 `findings/rebaseline_1_0.md`。
 
 ```bash
 curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
@@ -114,11 +116,17 @@ F1–F6 与 P1 的 11 个 PoC（含 F6 外部包）在固定版本上全部复�
 的 13 项检查。后续加入的 F7–F12 共 6 个目录在 2026-11-22 复核中亦全部复现；
 汇总见 `findings/defect_inventory.md`。
 
+P1 有版本边界：2026-12-04 复测时，`latest` 稳定版 1.0 RC1 仍复现
+1.61 s → 15.31 s（约 9.5x），同日 nightly 已修复（4–6 ms）。详见
+`findings/p1_retest_1_0.md`；在该修复进入稳定版前，P1 仍按“稳定版可复现”计数。
+
 每个 PoC 的完整命令和预期输出见 `poc/<id>/README.md`，索引见 `poc/README.md`。
 7 条 issue 已提交到 `moonbitlang/moonbit-docs`
 （[#1364](https://github.com/moonbitlang/moonbit-docs/issues/1364) 到
 [#1370](https://github.com/moonbitlang/moonbit-docs/issues/1370)）；该仓库是
 ICE banner 指定的入口，`moonbitlang/moonbit-compiler` 的 Issues 处于关闭状态。
+2026-12-04 状态：#1364–#1369 仍开放；#1370（P1）被关闭为 fixed，但复测显示
+修复只在同日 nightly，`latest` 稳定版仍复现；#1372（F10）也已关闭。
 
 | ID | 最小输入 | 结果 | 复现 | 口径 |
 |---|---|---|---|---|
@@ -131,7 +139,7 @@ ICE banner 指定的入口，`moonbitlang/moonbit-compiler` 的 Issues 处于关
 | F4b | 6.7 KB `.mbt.md` | rc 199 | 3/3 | 同异常类 witness |
 | F5 | 前缀 `+` | parse 0；check 2；fmt 后 reparse 2 | 5/5 | 限定：语法往返 |
 | F6 | 10 行单包 | `moon build --target native` rc 255 | 3/3 | 限定：链接期诊断缺陷 |
-| P1 | 2,048 段插值 | 15.1 s vs 纯串 7 ms | 3+5 | 限定：两点实测，不推阶数 |
+| P1 | 2,048 段插值 | stable 1.0 RC1：15.3 s vs 纯串 7 ms；nightly 2026-12-04：4–6 ms（已修） | 3+5 | 限定：两点实测，不推阶数；修复未进 stable 前仍算复现 |
 
 F7/F8/F9 是**上游仍开放**的链接期 ICE，不计入 F1–F6 的既有集合：F7 是
 native debug 下 `#valtype` 记录（标量 + 含 GC 引用的 enum）经 `Array::push`
@@ -288,8 +296,8 @@ moon run cmd/lspregress
 上跑两个 job：`latest-canary` 用上游最新的工具链跑
 `moon check`/`build`/`test`/`fmt --check` 和最小示例；`pinned-evidence`
 是可选 job，只有在仓库变量 `MOONBIT_TOOLCHAIN_URL` 指向你可访问的同版本
-工具链时才运行，跑 `accept --profile core` 的 33 项门禁（另外 3 项需要
-宿主机的 `afl-qemu-trace`）。本仓库不再分发编译器归档。`cmd/regress` 覆盖 13 个回归 case（F1–F6 家族 12 个 + P1；含 F3 的第二 witness）；
+工具链时才运行，跑 `accept --profile ci` 的 11 项门禁；本地 `--profile core`
+为 33 项，另外 3 项 trace 检查需要宿主机的 `afl-qemu-trace`。本仓库不再分发编译器归档。`cmd/regress` 覆盖 13 个回归 case（F1–F6 家族 12 个 + P1；含 F3 的第二 witness）；
 `cmd/accept` 是迁移验收门禁。MoonBit 实现与 accept 路径不含 `.py`；仓库仍有 20 个已跟踪 `.py`，仅限 vendored/复现/PoC 脚本，清单见 `findings/python_inventory.md`；新门禁/harness 不再新增 `.py`。独立参考实现和
 `syntax_boundary`、`olddiff`、`iface`、`typegen` 等归档 pilot 位于
 `python-reference` 分支，仅用于对拍和历史复现。
@@ -339,8 +347,10 @@ moon run cmd/lspregress
 `THIRD_PARTY_NOTICES.md`）。上游 CDN 只提供 `latest`，所以干净机器复现需要
 你自行取得与 pin 一致的工具链：
 
-- 如果你已有 `moon 0.1.20261104` / `moonc v0.10.20+65efd5b93`，设置
-  `MOON_HOME` 后直接运行下面的验收命令；
+- 如果你已有当前 `latest` 对应的 `moon 0.1.20261126` /
+  `moonc v1.0.0-rc1+3c0520448`，设置 `MOON_HOME` 后直接运行下面的验收命令；
+- 历史 0.10.20 数据（F1–F6/P1 的原始测量）需要
+  `moon 0.1.20261104` / `moonc v0.10.20+65efd5b93`；
 - 如果你只有本机安装，可以用 `scripts/archive_toolchain.sh` 生成本地归档，
   再用 `scripts/verify_toolchain_archive.sh` 校验；**不要把生成的归档上传到
   本仓库或公开 release**。
@@ -356,11 +366,11 @@ cd moonbit && moon build --target native
 ./_build/native/debug/build/cmd/accept/accept.exe "$PWD/.." --profile core
 ```
 
-`--profile core` 跑 36 项中的 33 项，跳过需要 `afl-qemu-trace` 与 `moonc`
-符号表的三项 trace 检查；JSON 的 `skipped` 会列出它们。公开 CI 的
-`pinned-evidence` job 是可选 job：只有在仓库变量 `MOONBIT_TOOLCHAIN_URL`
-指向你可访问的同版本工具链时才运行，默认跳过；`latest-canary` job 继续盯
-前向兼容。
+`--profile core` 跑 33 项，跳过需要 `afl-qemu-trace` 与 `moonc` 符号表的
+三项 trace 检查；JSON 的 `skipped` 会列出它们。公开 CI 的 `pinned-evidence`
+job 是可选 job：只有在仓库变量 `MOONBIT_TOOLCHAIN_URL` 指向你可访问的同版本
+工具链时才运行，默认跳过（CI 用 `--profile ci` 的 11 项）；`latest-canary`
+job 继续盯前向兼容。
 
 ### 本机：已在 pin 上的复现脚本
 

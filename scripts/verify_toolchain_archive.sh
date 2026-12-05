@@ -22,11 +22,20 @@ export MOON_HOME="$root"
 export PATH="$root/bin:$PATH"
 
 echo "== versions =="
-moon version --all
-moon version --all | grep -q "moonc v0.10.20+65efd5b93" || {
-  echo "pin mismatch in archive" >&2
-  exit 1
-}
+versions=$(moon version --all)
+printf '%s\n' "$versions"
+case "$versions" in
+  *"moonc v1.0.0-rc1+3c0520448"*)
+    echo "pin: 1.0 RC1 (current gate)"
+    ;;
+  *"moonc v0.10.20+65efd5b93"*)
+    echo "pin: 0.10.20 (historical evidence)"
+    ;;
+  *)
+    echo "pin mismatch in archive; expected 1.0 RC1 or historical 0.10.20" >&2
+    exit 1
+    ;;
+esac
 
 echo "== no-dependency package =="
 mkdir -p "$tmp/tiny"

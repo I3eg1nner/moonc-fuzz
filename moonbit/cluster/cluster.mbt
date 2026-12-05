@@ -155,6 +155,27 @@ pub fn crash_signature(
 }
 
 ///|
+/// Crash signature plus an optional faulting-stack hash.  A bare `SIG`/`rc=-11`
+/// signature merges every segfault in the same binary, which hides distinct
+/// root causes.  Callers that can capture a backtrace pass a stable hash here;
+/// the frame is appended only when it is non-empty, so text-based signatures
+/// and the existing tests are unchanged.
+pub fn crash_signature_with_stack(
+  kind : String,
+  rc : Int32,
+  stderr : String,
+  stdout : String,
+  stack : String,
+) -> String {
+  let base = crash_signature(kind, rc, stderr, stdout)
+  if stack == "" {
+    base
+  } else {
+    base + "|stack=" + stack
+  }
+}
+
+///|
 /// Signature for formatter findings.  The source hash is deliberately absent:
 /// a formatter defect is identified by what the formatter says or by the
 /// failure class, so the same defect in different files shares one directory.

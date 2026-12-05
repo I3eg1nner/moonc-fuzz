@@ -159,6 +159,10 @@ struct Stats {
   mut t3_inconclusive : Int32
   mut t3_semantic_diff : Int32
   mut t3_accept_diff : Int32
+  /// Diff attempts skipped because the input uses a target-specific feature
+  /// the second backend rejects by design.  This is an oracle/target-model
+  /// skip, not a compiler finding.
+  mut t3_target_mismatch : Int32
   /// Deep-lane semantic T3: reference interpreter output vs wasm-gc stdout.
   mut deep_t3_attempts : Int32
   mut deep_t3_matched : Int32
@@ -219,6 +223,7 @@ fn stats_new() -> Stats {
     t3_inconclusive: 0,
     t3_semantic_diff: 0,
     t3_accept_diff: 0,
+    t3_target_mismatch: 0,
     deep_t3_attempts: 0,
     deep_t3_matched: 0,
     deep_t3_distinct: 0,
@@ -266,6 +271,7 @@ struct Progress {
   mut t3_diff : Int32
   mut t3_runtime : Int32
   mut t3_inconclusive : Int32
+  mut t3_target_mismatch : Int32
   mut diff_attempts : Int32
   mut diff_nonempty : Int32
   mut finding_candidates : Int32
@@ -293,6 +299,7 @@ fn progress_new() -> Progress {
     t3_diff: 0,
     t3_runtime: 0,
     t3_inconclusive: 0,
+    t3_target_mismatch: 0,
     diff_attempts: 0,
     diff_nonempty: 0,
     finding_candidates: 0,
@@ -1480,6 +1487,73 @@ fn judged_kind(stage : String, r : @exec.RunResult) -> String {
 }
 
 ///|
+/// The exact command that produced a crash.  Only SIG-class crashes are
+/// replayed under gdb, and only to append a stable faulting-frame hash to the
+/// signature; a missing gdb or a non-replayable stage falls back to the old
+/// signature.
+struct CrashReplay {
+  cmd : String
+  args : Array[String]
+  cwd : String
+}
+
+///|
+fn stack_frame_name(line : String) -> String {
+  let t = line.trim()
+  if !t.has_prefix("#") {
+    return ""
+  }
+  match t.find(" in ") {
+    Some(i) => {
+      let start = i + 4
+      let rest = t[start:].to_owned()
+      match rest.find(" (") {
+        Some(j) => rest[0:j].to_owned()
+        None => rest
+      }
+    }
+    None => ""
+  }
+}
+
+///|
+async fn gdb_stack_hash(replay : CrashReplay) -> String {
+  if replay.cmd == "" || replay.cwd == "" {
+    return ""
+  }
+  let args : Array[String] = [
+    "-q", "-batch", "-ex", "run", "-ex", "bt 8", "--args", replay.cmd,
+  ]
+  for a in replay.args {
+    args.push(a)
+  }
+  let r = @exec.run_isolated(
+    "gdb",
+    args,
+    replay.cwd,
+    15000,
+    max_output_bytes=65536,
+  )
+  let b = StringBuilder()
+  let mut n = 0
+  for line in (r.stdout + "\n" + r.stderr).split("\n") {
+    if n < 8 {
+      let f = stack_frame_name(line.to_owned())
+      if f != "" && !f.contains("??") {
+        b.write_string(@cluster.normalize_text(f))
+        b.write_string("\n")
+        n += 1
+      }
+    }
+  }
+  if n == 0 {
+    ""
+  } else {
+    @corpus.short_hash(b.to_string())
+  }
+}
+
+///|
 fn save_crash(
   cfg : Config,
   pb : PersistBudget,
@@ -1487,12 +1561,20 @@ fn save_crash(
   r : @exec.RunResult,
   src : String,
   worker : Int32,
+  stack : String,
 ) -> Bool {
   let kind = judged_kind(stage, r)
   let detail = @exec.ice_detail(r)
   // Root-cause bucket: normalised ICE text / top frame / known class, not a
-  // hash of the stage and the volatile first error line.
-  let sig = @cluster.crash_signature(kind, r.rc, r.stderr, r.stdout)
+  // hash of the stage and the volatile first error line.  SIG crashes with no
+  // text are additionally separated by their faulting-frame hash.
+  let sig = @cluster.crash_signature_with_stack(
+    kind,
+    r.rc,
+    r.stderr,
+    r.stdout,
+    stack,
+  )
   force_persist_source(cfg, pb, src)
   @corpus.save_finding(
     cfg.out,
@@ -3154,7 +3236,13 @@ async fn worker(
       prog.crashes += 1
       s.finding_candidates += 1
       prog.finding_candidates += 1
-      if save_crash(cfg, pb, "t1", r1, src, id) {
+      let replay : CrashReplay = {
+        cmd: moonc,
+        args: t1_args(cfg.mode, fname, builtin, prelude),
+        cwd: wd,
+      }
+      let stack1 = if k1 == "SIG" { gdb_stack_hash(replay) } else { "" }
+      if save_crash(cfg, pb, "t1", r1, src, id, stack1) {
         s.witnesses += 1
         prog.witnesses += 1
         // Re-feed the crashing input as a parent.  Saving the witness without
@@ -3359,7 +3447,13 @@ async fn worker(
         prog.crashes += 1
         s.finding_candidates += 1
         prog.finding_candidates += 1
-        if save_crash(cfg, pb, "t2", r2, src, id) {
+        let replay : CrashReplay = {
+          cmd: moonc,
+          args: t2_args(pkg, builtin, prelude, all_pkgs),
+          cwd: wd,
+        }
+        let stack2 = if k2 == "SIG" { gdb_stack_hash(replay) } else { "" }
+        if save_crash(cfg, pb, "t2", r2, src, id, stack2) {
           s.witnesses += 1
           prog.witnesses += 1
         } else {
@@ -3502,6 +3596,9 @@ async fn worker(
         } else if d.verdict == @oracle.RuntimeDiff {
           s.t3_runtime += 1
           prog.t3_runtime += 1
+        } else if d.verdict == @oracle.TargetMismatch {
+          s.t3_target_mismatch += 1
+          prog.t3_target_mismatch += 1
         } else if d.verdict == @oracle.Inconclusive {
           s.t3_inconclusive += 1
           prog.t3_inconclusive += 1
@@ -4155,6 +4252,8 @@ async fn monitor(
       prog.t3_runtime.to_string() +
       ",\"t3_inconclusive\":" +
       prog.t3_inconclusive.to_string() +
+      ",\"t3_target_mismatch\":" +
+      prog.t3_target_mismatch.to_string() +
       ",\"diff_attempts\":" +
       prog.diff_attempts.to_string() +
       ",\"diff_nonempty\":" +
@@ -4830,6 +4929,7 @@ async fn main {
     total.t3_diff += r.t3_diff
     total.t3_runtime += r.t3_runtime
     total.t3_inconclusive += r.t3_inconclusive
+    total.t3_target_mismatch += r.t3_target_mismatch
     total.t3_semantic_diff += r.t3_semantic_diff
     total.t3_accept_diff += r.t3_accept_diff
     total.t3_compiler_abort += r.t3_compiler_abort
@@ -4863,6 +4963,7 @@ async fn main {
     total.t3_runtime +
     total.t3_semantic_diff +
     total.t3_accept_diff +
+    total.t3_target_mismatch +
     total.t3_compiler_abort
   // Diagnostic: how much of RSS is explained by the retained parent pool?
   // src bytes + one pointer-sized estimate per cov feature.
@@ -4963,6 +5064,8 @@ async fn main {
     total.t3_runtime.to_string() +
     ",\"t3_inconclusive\":" +
     total.t3_inconclusive.to_string() +
+    ",\"t3_target_mismatch\":" +
+    total.t3_target_mismatch.to_string() +
     ",\"t3_semantic_diff\":" +
     total.t3_semantic_diff.to_string() +
     ",\"t3_accept_diff\":" +

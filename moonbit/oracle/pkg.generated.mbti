@@ -16,6 +16,8 @@ pub async fn diff_native(String, String, String, String, String, String, String,
 
 pub async fn diff_program(String, String, String, String, String, String, String, String, String, String, String, Int32) -> DiffResult
 
+pub fn is_native_target_mismatch(Int32, String) -> Bool
+
 pub async fn link(String, String, String, String, String, String, String, Int32) -> @exec.RunResult
 
 pub fn link_args(String, String, String, String, String, String, String) -> Array[String]
@@ -43,6 +45,7 @@ pub(all) enum DiffClass {
   SemanticDiff
   RuntimeDiff
   AcceptDiff
+  TargetMismatch
   CompilerAbort
   Inconclusive
 }

@@ -196,3 +196,17 @@ test "native abort is a completed run, not a build failure" {
   let native = be("ERR", 134, "", @oracle.NativeRun)
   assert_true(@oracle.classify_diff(wasm, native) == @oracle.RuntimeDiff)
 }
+
+///|
+test "native target mismatch is a skip, not an acceptance diff" {
+  let detail = "Error: [4156]\nimport is unsupported in native backend, use extern \"C\" instead.\n"
+  assert_true(@oracle.is_native_target_mismatch(255, detail))
+  assert_true(!@oracle.is_native_target_mismatch(0, detail))
+  assert_true(
+    !@oracle.is_native_target_mismatch(
+      255,
+      "Error: [4156]\nWarning: Standalone `.mbt` files are deprecated.\n",
+    ),
+  )
+  assert_eq(@oracle.diff_class_name(@oracle.TargetMismatch), "TARGET_MISMATCH")
+}

@@ -6,6 +6,8 @@ pub fn cause_token(String) -> String
 
 pub fn crash_signature(String, Int32, String, String) -> String
 
+pub fn crash_signature_with_stack(String, Int32, String, String, String) -> String
+
 pub fn formatter_signature(Int32, String, String) -> String
 
 pub fn json_get_int(String, String) -> Int32

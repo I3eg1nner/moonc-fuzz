@@ -14,6 +14,7 @@ Set `MOONC`/`MOON`/`MOONFMT` or use `$HOME/.moon/bin/...`.
 |---|---|---|---|
 | F1 | [`f1_moon_pkg_segv/`](f1_moon_pkg_segv/) | `moonc syncheck moon.pkg` | SIGSEGV, rc 139 |
 | F1b | [`f1b_pkg_map_segv/`](f1b_pkg_map_segv/) | `moonc syncheck moon.pkg` | SIGSEGV, same top frames as F1 |
+| F1c | [`f1c_pkg_parse_argument_segv/`](f1c_pkg_parse_argument_segv/) | `moonc syncheck moon.pkg` | SIGSEGV, rc 139, top frame `parse_argument`; nightly returns rc 2 |
 | F2 | [`f2_lex_escape_ice/`](f2_lex_escape_ice/) | `rm -rf _build && moon check` | rc 1, `Invalid_argument("Char.chr")` |
 | F2b | [`f2b_zwsp_escape_t2_ice/`](f2b_zwsp_escape_t2_ice/) | build-package command in README | rc 199, `Char.chr` |
 | F3 | [`f3_parser_oom/`](f3_parser_oom/) | `prlimit --as=6442450944 -- moonc syncheck cmd/main.mbt` | OOM / SIGABRT under cap |

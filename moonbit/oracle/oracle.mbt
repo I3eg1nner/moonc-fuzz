@@ -15,6 +15,11 @@ pub(all) enum DiffClass {
   SemanticDiff
   RuntimeDiff
   AcceptDiff
+  /// The two sides were not comparable because the input uses a
+  /// target-specific feature the other backend rejects by design (for example
+  /// a JS `"Math" "exp"` import compiled for native).  This is deliberately
+  /// not `AcceptDiff`: it is an oracle/target-model skip, not a compiler bug.
+  TargetMismatch
   CompilerAbort
   Inconclusive
 }
@@ -26,6 +31,7 @@ pub impl Eq for DiffClass with fn equal(a, b) {
     | (SemanticDiff, SemanticDiff)
     | (RuntimeDiff, RuntimeDiff)
     | (AcceptDiff, AcceptDiff)
+    | (TargetMismatch, TargetMismatch)
     | (CompilerAbort, CompilerAbort)
     | (Inconclusive, Inconclusive) => true
     _ => false
@@ -89,9 +95,23 @@ pub fn diff_class_name(c : DiffClass) -> String {
     SemanticDiff => "SEMANTIC_DIFF"
     RuntimeDiff => "RUNTIME_DIFF"
     AcceptDiff => "ACCEPT_DIFF"
+    TargetMismatch => "TARGET_MISMATCH"
     CompilerAbort => "COMPILER_ABORT"
     Inconclusive => "INCONCLUSIVE"
   }
+}
+
+///|
+/// True when the native side failed only because the input uses a
+/// target-specific foreign import that is valid on another backend (notably
+/// the JS `"Math" "exp"` form).  `moonc` reports this as `[4156] import is
+/// unsupported in native backend, use extern "C" instead.`; comparing that
+/// rejection with a successful wasm run is a target-model mismatch, not a
+/// semantic difference.
+pub fn is_native_target_mismatch(rc : Int32, text : String) -> Bool {
+  rc != 0 &&
+  (text.contains("import is unsupported in native backend") ||
+    text.contains("use extern \"C\" instead"))
 }
 
 ///|
@@ -666,6 +686,13 @@ pub async fn diff_native(
       }
     }
   }
+  // A JS-only foreign import is a target-model mismatch, not an acceptance
+  // difference.  Keep it out of the DIFF bucket so it cannot become a
+  // false-positive finding.
+  let native_target_mismatch = is_native_target_mismatch(
+    nb.rc,
+    nb.stderr + "\n" + nb.stdout,
+  )
   let wb : BackendResult = {
     kind: wasm_kind,
     rc: wasm_rc,
@@ -686,7 +713,11 @@ pub async fn diff_native(
     out_digest: js_digest,
     out_len: js_len,
   }
-  let verdict = classify_diff(wb, jb)
+  let verdict = if native_target_mismatch {
+    TargetMismatch
+  } else {
+    classify_diff(wb, jb)
+  }
   {
     same: verdict == Same,
     verdict,
