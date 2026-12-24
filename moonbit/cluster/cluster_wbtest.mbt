@@ -18,7 +18,10 @@ test "faulting-stack hash separates same-signal crashes" {
   assert_eq(a, same)
   assert_true(a.contains("|stack=stack-a"))
   // No backtrace means the historical signature is preserved.
-  assert_eq(crash_signature_with_stack("SIG", -11, "", "", ""), "crash|SIG|rc=-11")
+  assert_eq(
+    crash_signature_with_stack("SIG", -11, "", "", ""),
+    "crash|SIG|rc=-11",
+  )
 }
 
 ///|

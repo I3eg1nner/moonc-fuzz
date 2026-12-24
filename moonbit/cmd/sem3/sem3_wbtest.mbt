@@ -9,6 +9,7 @@ test "first write into a nested witness directory is durable" {
   @stager.rm_rf(base)
 }
 
+///|
 test "incomplete backend observation is not a witness" {
   assert_true(observations_complete(["ok", "trap", "ok"]))
   assert_false(observations_complete(["ok", "trap", "compile_error"]))

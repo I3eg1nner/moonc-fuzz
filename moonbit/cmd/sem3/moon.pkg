@@ -7,5 +7,9 @@ import {
   "I3eg1nner/mbtfuzz/mutate",
   "I3eg1nner/mbtfuzz/stager",
 }
-options("allow-experimental-packages": ["moonbitlang/core/async"])
+
+options(
+  "allow-experimental-packages": [ "moonbitlang/core/async" ],
+)
+
 pkgtype(kind: "executable")

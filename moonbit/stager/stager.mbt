@@ -14,11 +14,19 @@
 /// Address-space envelope for child processes.  Measured on 1.0 RC1:
 /// moon driver needs >=8G (6G: failed to spawn thread); moon test wasm-gc
 /// spawns moonrun, which needs >=128G (64G: V8 sandbox OOM).
-pub const MOON_AS_MB : Int = 262144
-pub const MOONRUN_AS_MB : Int = 262144
-pub const NODE_AS_MB : Int = 4096
-pub const MOONC_AS_MB : Int = 2048
-pub const EXE_AS_MB : Int = 4096
+pub const MOON_AS_MB : Int32 = 262144
+
+///|
+pub const MOONRUN_AS_MB : Int32 = 262144
+
+///|
+pub const NODE_AS_MB : Int32 = 4096
+
+///|
+pub const MOONC_AS_MB : Int32 = 2048
+
+///|
+pub const EXE_AS_MB : Int32 = 4096
 
 ///|
 pub fn join(a : String, b : String) -> String {
@@ -126,32 +134,52 @@ pub fn copy_tree(src : String, dst : String) -> Bool {
 }
 
 ///|
-pub fn copy_tree_filtered(src : String, dst : String, skip : Array[String]) -> Bool {
+pub fn copy_tree_filtered(
+  src : String,
+  dst : String,
+  skip : Array[String],
+) -> Bool {
   let made = try {
     @fs.create_dir(dst)
     true
   } catch {
     _ => false
   }
-  if !made && !@fs.path_exists(dst) { return false }
+  if !made && !@fs.path_exists(dst) {
+    return false
+  }
   let mut ok = true
   for name in try_read_dir(src) {
-    if !ok { continue }
+    if !ok {
+      continue
+    }
     let mut skipped = false
-    for x in skip { if x == name { skipped = true } }
-    if skipped { continue }
+    for x in skip {
+      if x == name {
+        skipped = true
+      }
+    }
+    if skipped {
+      continue
+    }
     let sp = join(src, name)
     let dp = join(dst, name)
     let isdir = @fs.is_dir(sp) catch { _ => false }
     if isdir {
-      if !copy_tree_filtered(sp, dp, skip) { ok = false }
+      if !copy_tree_filtered(sp, dp, skip) {
+        ok = false
+      }
     } else {
       let wrote = try {
         let bytes = @fs.read_file_to_bytes(sp)
         @fs.write_bytes_to_file(dp, bytes)
         true
-      } catch { _ => false }
-      if !wrote { ok = false }
+      } catch {
+        _ => false
+      }
+      if !wrote {
+        ok = false
+      }
     }
   }
   ok

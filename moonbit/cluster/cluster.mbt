@@ -198,40 +198,68 @@ pub fn formatter_signature(
 /// `Invalid_argument(\"Char.chr\")`.
 fn test_marker_line(s : String, marker : String) -> String {
   for line in s.split("\n") {
-    if line.contains(marker) { return line.to_owned() }
+    if line.contains(marker) {
+      return line.to_owned()
+    }
   }
   ""
 }
 
+///|
 pub fn test_signature(out : String, err : String) -> String {
   let line = test_marker_line(out + "\n" + err, "failed:")
   let mut i = match line.find("(\"") {
     Some(v) => v + 2
-    None => match line.find("(\\\"") { Some(v) => v + 3; None => 0 }
+    None =>
+      match line.find("(\\\"") {
+        Some(v) => v + 3
+        None => 0
+      }
   }
   let start = i
-  while i < line.length() && line.get_char(i) != Some('"') { i += 1 }
+  while i < line.length() && line.get_char(i) != Some('"') {
+    i += 1
+  }
   let name = if i > start { line[start:i].to_owned() } else { "" }
   let aline = test_marker_line(out + "\n" + err, "FAILED")
-  let at = match aline.find("FAILED") { Some(j) => aline[j:].to_owned(); None => "" }
+  let at = match aline.find("FAILED") {
+    Some(j) => aline[j:].to_owned()
+    None => ""
+  }
   "test|" + name + "|" + at
 }
 
 ///|
-pub fn json_get_int(text : String, key : String) -> Int {
+pub fn json_get_int(text : String, key : String) -> Int32 {
   let pat = "\"" + key + "\":"
-  let i = match text.find(pat) { None => return -1; Some(v) => v + pat.length() }
+  let i = match text.find(pat) {
+    None => return -1
+    Some(v) => v + pat.length()
+  }
   let mut j = i
-  while j < text.length() && text.get_char(j) == Some(' ') { j += 1 }
+  while j < text.length() && text.get_char(j) == Some(' ') {
+    j += 1
+  }
   let mut n = 0
   let mut any = false
   while j < text.length() {
     match text.get_char(j) {
-      Some(c) => if c >= '0' && c <= '9' { n = n * 10 + (c.to_int() - 48); any = true; j += 1 } else { break }
+      Some(c) =>
+        if c >= '0' && c <= '9' {
+          n = n * 10 + (c.to_int() - 48)
+          any = true
+          j += 1
+        } else {
+          break
+        }
       None => break
     }
   }
-  if any { n } else { -1 }
+  if any {
+    n
+  } else {
+    -1
+  }
 }
 
 ///|
@@ -242,8 +270,12 @@ pub fn json_get_string(text : String, key : String) -> String {
     Some(i) => i + pat.length()
   }
   let mut i = i0
-  while i < text.length() && text.get_char(i) == Some(' ') { i += 1 }
-  if i >= text.length() || text.get_char(i) != Some('"') { return "" }
+  while i < text.length() && text.get_char(i) == Some(' ') {
+    i += 1
+  }
+  if i >= text.length() || text.get_char(i) != Some('"') {
+    return ""
+  }
   i += 1
   let b = StringBuilder()
   let mut j = i

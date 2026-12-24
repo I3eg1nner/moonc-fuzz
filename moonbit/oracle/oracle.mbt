@@ -110,8 +110,10 @@ pub fn diff_class_name(c : DiffClass) -> String {
 /// semantic difference.
 pub fn is_native_target_mismatch(rc : Int32, text : String) -> Bool {
   rc != 0 &&
-  (text.contains("import is unsupported in native backend") ||
-    text.contains("use extern \"C\" instead"))
+  (
+    text.contains("import is unsupported in native backend") ||
+    text.contains("use extern \"C\" instead")
+  )
 }
 
 ///|

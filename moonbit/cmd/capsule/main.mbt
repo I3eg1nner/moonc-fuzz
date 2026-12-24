@@ -34,7 +34,7 @@ fn arg_value(args : Array[String], name : String) -> String? {
 }
 
 ///|
-fn num_arg(args : Array[String], name : String, dflt : Int) -> Int {
+fn num_arg(args : Array[String], name : String, dflt : Int32) -> Int32 {
   match arg_value(args, name) {
     Some(s) => {
       let mut n = 0
@@ -47,7 +47,11 @@ fn num_arg(args : Array[String], name : String, dflt : Int) -> Int {
           return dflt
         }
       }
-      if any { n } else { dflt }
+      if any {
+        n
+      } else {
+        dflt
+      }
     }
     None => dflt
   }
@@ -119,15 +123,15 @@ fn save_witness(
 /// One JSON object, built once: appending `,"triage"` after a closing brace
 /// produced invalid JSON in the first version.
 fn capsule_summary(
-  attempts : Int,
-  ok : Int,
-  failed : Int,
-  crashes : Int,
-  distinct : Int,
+  attempts : Int32,
+  ok : Int32,
+  failed : Int32,
+  crashes : Int32,
+  distinct : Int32,
   base_rc : Int32,
   replay_rc : Int32,
   ms : UInt64,
-  saved : Int,
+  saved : Int32,
   triage_txt : String,
 ) -> String {
   let b = StringBuilder()
@@ -225,7 +229,13 @@ async fn main {
   }
   let moon = @stager.moon_path()
   let t0 = @env.now()
-  let base = @exec.run_isolated(moon, argv, work, 120000, max_output_bytes=65536)
+  let base = @exec.run_isolated(
+    moon,
+    argv,
+    work,
+    120000,
+    max_output_bytes=65536,
+  )
   // The package's moon.pkg may live next to the mutated file (f8: repro/),
   // not at the module root; record the one that actually governs the build.
   let pkg_pkg_path = {
@@ -252,7 +262,9 @@ async fn main {
     "\",\"stage\":\"" +
     stage +
     "\",\"argv\":[" +
-    "\"" + @stager.escape(moon) + "\"" +
+    "\"" +
+    @stager.escape(moon) +
+    "\"" +
     "," +
     av.to_string() +
     "],\"moon_mod_sha1\":\"" +
@@ -292,10 +304,18 @@ async fn main {
         let ks = @stager.read_text(path)
         ignore(@stager.write_text(join(work, file), ks))
         let kr = @exec.run_isolated(
-          moon, argv, work, 120000, max_output_bytes=65536,
+          moon,
+          argv,
+          work,
+          120000,
+          max_output_bytes=65536,
         )
         if kr.rc != 0 {
-          let kind = if is_crash(kr.stderr, kr.rc) { "ICE" } else { "BUILD_FAIL" }
+          let kind = if is_crash(kr.stderr, kr.rc) {
+            "ICE"
+          } else {
+            "BUILD_FAIL"
+          }
           let sig = @cluster.crash_signature(kind, kr.rc, kr.stderr, kr.stdout)
           save_witness(
             out, stage, kind, sig, ks, original, pkg, file, moon, cmd_str, target,
@@ -322,13 +342,7 @@ async fn main {
     }
     attempts += 1
     ignore(@stager.write_text(join(work, file), mutated))
-    let r = @exec.run_isolated(
-      moon,
-      argv,
-      work,
-      120000,
-      max_output_bytes=65536,
-    )
+    let r = @exec.run_isolated(moon, argv, work, 120000, max_output_bytes=65536)
     if r.rc == 0 {
       ok += 1
     } else {
@@ -344,18 +358,20 @@ async fn main {
       if is_crash(r.stderr, r.rc) {
         crashes += 1
         sigs.set(
-          @judge.error_line(@judge.observation(
-            stage,
-            r.rc,
-            r.timed_out,
-            r.ms,
-            r.ms,
-            0,
-            false,
-            false,
-            r.stdout,
-            r.stderr,
-          )),
+          @judge.error_line(
+            @judge.observation(
+              stage,
+              r.rc,
+              r.timed_out,
+              r.ms,
+              r.ms,
+              0,
+              false,
+              false,
+              r.stdout,
+              r.stderr,
+            ),
+          ),
           (),
         )
       }
@@ -363,14 +379,25 @@ async fn main {
     ignore(@stager.write_text(join(work, file), original))
   }
   // Replay consistency: the restored package must build exactly like baseline.
-  let replay = @exec.run_isolated(moon, argv, work, 120000, max_output_bytes=65536)
+  let replay = @exec.run_isolated(
+    moon,
+    argv,
+    work,
+    120000,
+    max_output_bytes=65536,
+  )
   let mut triage_txt = ""
   if do_triage {
     let tp = "/data/audit/mbtfuzz/moonbit/_build/native/debug/build/cmd/fuzz/fuzz.exe"
     if @fs.path_exists(tp) {
       let tr = @exec.run(
         tp,
-        ["--root", "/data/audit/mbtfuzz", "--triage-only", join(out, "findings")],
+        [
+          "--root",
+          "/data/audit/mbtfuzz",
+          "--triage-only",
+          join(out, "findings"),
+        ],
         out,
         600000,
       )

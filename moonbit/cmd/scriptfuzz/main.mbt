@@ -95,8 +95,11 @@ async fn main {
     let sig = @stager.signature("run", r)
     let hit = @stager.is_defect("run", r)
     println(
-      "{\"classifier_defect\":" + (if hit { "true" } else { "false" }) +
-      ",\"signature\":\"" + @stager.escape(sig) + "\"}",
+      "{\"classifier_defect\":" +
+      (if hit { "true" } else { "false" }) +
+      ",\"signature\":\"" +
+      @stager.escape(sig) +
+      "\"}",
     )
     if !hit {
       @env.exit(1)

@@ -4,20 +4,28 @@
 //
 // Known backend artefacts (float formatting) are a separate family that is
 // reported as excluded, never as a mismatch.
+
+///|
 fn usage() -> Unit {
   println("usage: sem3 --out DIR [--duration S] [--inject TARGET] [--limit N]")
 }
 
 ///|
 fn join(a : String, b : String) -> String {
-  if a.has_suffix("/") { a + b } else { a + "/" + b }
+  if a.has_suffix("/") {
+    a + b
+  } else {
+    a + "/" + b
+  }
 }
 
 ///|
 fn arg_value(args : Array[String], name : String) -> String? {
   let mut i = 1
   while i + 1 < args.length() {
-    if args[i] == name { return Some(args[i + 1]) }
+    if args[i] == name {
+      return Some(args[i + 1])
+    }
     i += 1
   }
   None
@@ -33,9 +41,15 @@ fn num_arg(args : Array[String], name : String, d : Int32) -> Int32 {
         if c >= '0' && c <= '9' {
           n = n * 10 + (c.to_int() - '0'.to_int())
           any = true
-        } else { return d }
+        } else {
+          return d
+        }
       }
-      if any { n } else { d }
+      if any {
+        n
+      } else {
+        d
+      }
     }
     None => d
   }
@@ -52,7 +66,7 @@ struct Case {
 }
 
 ///|
-fn i32_expr(a : Int, b : Int, op : Int) -> Int {
+fn i32_expr(a : Int32, b : Int32, op : Int32) -> Int32 {
   match op {
     0 => a + b
     1 => a - b
@@ -75,12 +89,26 @@ fn gen_i32(seed : UInt64) -> Case {
   let e = i32_expr(a, b, op)
   let opname = ["+", "-", "*", "&", "|", "^", "<<", ">>"][op]
   let rhs = if op >= 6 { "(b & 7)" } else { "b" }
-  let src = "fn main {\n  let a : Int = " + a.to_string() + "\n  let b : Int = " +
-    b.to_string() + "\n  println((a " + opname + " " + rhs + ").to_string())\n}\n"
+  let src = "fn main {\n  let a : Int = " +
+    a.to_string() +
+    "\n  let b : Int = " +
+    b.to_string() +
+    "\n  println((a " +
+    opname +
+    " " +
+    rhs +
+    ").to_string())\n}\n"
   let jrhs = if op >= 6 { "(b&7)" } else { "b" }
-  let js = "const a=" + a.to_string() + "; const b=" + b.to_string() +
-    "; console.log(((a " + opname + " " + jrhs + ")|0).toString());\n"
-  { family: "i32", src, expected: [e.to_string()], js, excluded: false }
+  let js = "const a=" +
+    a.to_string() +
+    "; const b=" +
+    b.to_string() +
+    "; console.log(((a " +
+    opname +
+    " " +
+    jrhs +
+    ")|0).toString());\n"
+  { family: "i32", src, expected: [e.to_string()], js, excluded: false, }
 }
 
 ///|
@@ -91,11 +119,21 @@ fn gen_i64(seed : UInt64) -> Case {
   let op = rng.int(3)
   let e = if op == 0 { a + b } else if op == 1 { a - b } else { a * b }
   let opname = ["+", "-", "*"][op]
-  let src = "fn main {\n  let a : Int64 = " + a.to_string() + "L\n  let b : Int64 = " +
-    b.to_string() + "L\n  println((a " + opname + " b).to_string())\n}\n"
-  let js = "const a=" + a.to_string() + "n; const b=" + b.to_string() +
-    "n; console.log(BigInt.asIntN(64, a " + opname + " b).toString());\n"
-  { family: "i64", src, expected: [e.to_string()], js, excluded: false }
+  let src = "fn main {\n  let a : Int64 = " +
+    a.to_string() +
+    "L\n  let b : Int64 = " +
+    b.to_string() +
+    "L\n  println((a " +
+    opname +
+    " b).to_string())\n}\n"
+  let js = "const a=" +
+    a.to_string() +
+    "n; const b=" +
+    b.to_string() +
+    "n; console.log(BigInt.asIntN(64, a " +
+    opname +
+    " b).toString());\n"
+  { family: "i64", src, expected: [e.to_string()], js, excluded: false, }
 }
 
 ///|
@@ -106,18 +144,39 @@ fn gen_str(seed : UInt64) -> Case {
   let sa : Array[String] = []
   let sb : Array[String] = []
   let mut i = 0
-  let letters = ["a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z"]
-  while i < n { sa.push(letters[rng.int(26)]); i += 1 }
+  let letters = [
+    "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p",
+    "q", "r", "s", "t", "u", "v", "w", "x", "y", "z",
+  ]
+  while i < n {
+    sa.push(letters[rng.int(26)])
+    i += 1
+  }
   i = 0
-  while i < m { sb.push(letters[rng.int(26)]); i += 1 }
+  while i < m {
+    sb.push(letters[rng.int(26)])
+    i += 1
+  }
   let a = sa.join("")
   let b = sb.join("")
-  let src = "fn main {\n  let a = \"" + a + "\"\n  let b = \"" + b +
+  let src = "fn main {\n  let a = \"" +
+    a +
+    "\"\n  let b = \"" +
+    b +
     "\"\n  println(a + b)\n  println((a + b).length().to_string())\n  println((a == b).to_string())\n}\n"
   let eq = if a == b { "true" } else { "false" }
-  let js = "const a=\"" + a + "\"; const b=\"" + b +
+  let js = "const a=\"" +
+    a +
+    "\"; const b=\"" +
+    b +
     "\"; console.log(a+b); console.log((a+b).length); console.log(String(a===b));\n"
-  { family: "string_ascii", src, expected: [a + b, (a.length() + b.length()).to_string(), eq], js, excluded: false }
+  {
+    family: "string_ascii",
+    src,
+    expected: [a + b, (a.length() + b.length()).to_string(), eq],
+    js,
+    excluded: false,
+  }
 }
 
 ///|
@@ -125,13 +184,35 @@ fn gen_array(seed : UInt64) -> Case {
   let rng = @mutate.Rng::new(seed)
   let vals = [rng.int(10), rng.int(10), rng.int(10), rng.int(10)]
   let w = rng.int(50)
-  let src = "fn main {\n  let xs : Array[Int] = [" + vals[0].to_string() + ", " +
-    vals[1].to_string() + ", " + vals[2].to_string() + ", " + vals[3].to_string() +
-    "]\n  xs[2] = " + w.to_string() + "\n  println(xs[1].to_string())\n  println(xs[2].to_string())\n  println(xs.length().to_string())\n}\n"
-  let js = "const xs=[" + vals[0].to_string() + "," + vals[1].to_string() + "," +
-    vals[2].to_string() + "," + vals[3].to_string() + "]; xs[2]=" + w.to_string() +
+  let src = "fn main {\n  let xs : Array[Int] = [" +
+    vals[0].to_string() +
+    ", " +
+    vals[1].to_string() +
+    ", " +
+    vals[2].to_string() +
+    ", " +
+    vals[3].to_string() +
+    "]\n  xs[2] = " +
+    w.to_string() +
+    "\n  println(xs[1].to_string())\n  println(xs[2].to_string())\n  println(xs.length().to_string())\n}\n"
+  let js = "const xs=[" +
+    vals[0].to_string() +
+    "," +
+    vals[1].to_string() +
+    "," +
+    vals[2].to_string() +
+    "," +
+    vals[3].to_string() +
+    "]; xs[2]=" +
+    w.to_string() +
     "; console.log(xs[1]); console.log(xs[2]); console.log(xs.length);\n"
-  { family: "array_inbounds", src, expected: [vals[1].to_string(), w.to_string(), "4"], js, excluded: false }
+  {
+    family: "array_inbounds",
+    src,
+    expected: [vals[1].to_string(), w.to_string(), "4"],
+    js,
+    excluded: false,
+  }
 }
 
 ///|
@@ -139,19 +220,30 @@ fn gen_loop(seed : UInt64) -> Case {
   let rng = @mutate.Rng::new(seed)
   let n = rng.int(30)
   let src = "fn main {\n  let mut i = 0\n  let mut s = 0\n  while i <= " +
-    n.to_string() + " {\n    s = s + i\n    i = i + 1\n  }\n  println(s.to_string())\n}\n"
-  let js = "let s=0; for(let i=0;i<=" + n.to_string() + ";i++){s+=i;} console.log(s);\n"
-  { family: "loop_counter", src, expected: [((n * (n + 1)) / 2).to_string()], js, excluded: false }
+    n.to_string() +
+    " {\n    s = s + i\n    i = i + 1\n  }\n  println(s.to_string())\n}\n"
+  let js = "let s=0; for(let i=0;i<=" +
+    n.to_string() +
+    ";i++){s+=i;} console.log(s);\n"
+  {
+    family: "loop_counter",
+    src,
+    expected: [(n * (n + 1) / 2).to_string()],
+    js,
+    excluded: false,
+  }
 }
 
 ///|
 fn gen_oob(seed : UInt64) -> Case {
   let rng = @mutate.Rng::new(seed)
   let src = "fn main {\n  let xs : Array[Int] = [1, 2, 3]\n  let i = " +
-    (rng.int(5) + 5).to_string() + "\n  println(xs[i].to_string())\n}\n"
-  let js = "const xs=[1,2,3]; const i=" + (rng.int(5) + 5).to_string() +
+    (rng.int(5) + 5).to_string() +
+    "\n  println(xs[i].to_string())\n}\n"
+  let js = "const xs=[1,2,3]; const i=" +
+    (rng.int(5) + 5).to_string() +
     "; if(i>=xs.length) throw new Error('oob'); console.log(xs[i]);\n"
-  { family: "array_oob", src, expected: ["<trap>"], js, excluded: false }
+  { family: "array_oob", src, expected: ["<trap>"], js, excluded: false, }
 }
 
 ///|
@@ -159,12 +251,16 @@ fn gen_float(seed : UInt64) -> Case {
   let rng = @mutate.Rng::new(seed)
   let x = rng.int(10).to_double() / 3.0
   let src = "fn main {\n  println((" + x.to_string() + ").to_string())\n}\n"
-  { family: "float_format", src, expected: [], js: "", excluded: true }
+  { family: "float_format", src, expected: [], js: "", excluded: true, }
 }
 
 ///|
 fn next_case(family : String, seed : UInt64) -> Case {
-  if family == "i32" { gen_i32(seed) } else if family == "i64" { gen_i64(seed) } else if family == "string_ascii" {
+  if family == "i32" {
+    gen_i32(seed)
+  } else if family == "i64" {
+    gen_i64(seed)
+  } else if family == "string_ascii" {
     gen_str(seed)
   } else if family == "array_inbounds" {
     gen_array(seed)
@@ -224,13 +320,23 @@ fn ensure_dir(p : String) -> Unit {
   if parent != p {
     ensure_dir(parent)
   }
-  ignore(try { @fs.create_dir(p); true } catch { _ => false })
+  ignore(
+    try {
+      @fs.create_dir(p)
+      true
+    } catch {
+      _ => false
+    },
+  )
 }
 
 ///|
 fn write_pkg(dir : String, src : String) -> Bool {
   ensure_dir(dir)
-  @stager.write_text(join(dir, "moon.mod"), "name = \"sem3\"\nversion = \"0.1.0\"\n") &&
+  @stager.write_text(
+    join(dir, "moon.mod"),
+    "name = \"sem3\"\nversion = \"0.1.0\"\n",
+  ) &&
   @stager.write_text(join(dir, "moon.pkg"), "pkgtype(kind: \"executable\")\n") &&
   @stager.write_text(join(dir, "main.mbt"), src)
 }
@@ -238,13 +344,23 @@ fn write_pkg(dir : String, src : String) -> Bool {
 ///|
 fn lines_of(s : String) -> Array[String] {
   let out : Array[String] = []
-  for l in s.split("\n") { if l != "" { out.push(l.to_owned()) } }
+  for l in s.split("\n") {
+    if l != "" {
+      out.push(l.to_owned())
+    }
+  }
   out
 }
 
 ///|
 async fn node_reference(js : String) -> (Array[String], Int32) {
-  let r = @exec.run("/usr/bin/env", ["node", "-e", js], "/tmp", 10000, max_output_bytes=65536)
+  let r = @exec.run(
+    "/usr/bin/env",
+    ["node", "-e", js],
+    "/tmp",
+    10000,
+    max_output_bytes=65536,
+  )
   (lines_of(r.stdout), r.rc)
 }
 
@@ -258,28 +374,41 @@ struct Obs {
   timed_out : Bool
   truncated : Bool
   ice : Bool
-  bytes : Int
+  bytes : Int32
 }
 
 ///|
-fn target_class(rc : Int32, timed_out : Bool, truncated : Bool, err : String) -> String {
+fn target_class(
+  rc : Int32,
+  timed_out : Bool,
+  truncated : Bool,
+  err : String,
+) -> String {
   if timed_out {
     "timeout"
   } else if truncated {
     "truncated"
   } else if rc == 0 {
     "ok"
-  } else if err.contains("RuntimeError") || err.contains("panic") ||
-    err.contains("trap") || err.contains("abort") || err.contains("Abort") ||
+  } else if err.contains("RuntimeError") ||
+    err.contains("panic") ||
+    err.contains("trap") ||
+    err.contains("abort") ||
+    err.contains("Abort") ||
     err.contains("PanicError") ||
-    err.contains("SIGABRT") || err.contains("core dumped") ||
-    err.contains("Segmentation") || err.contains("Illegal instruction") {
+    err.contains("SIGABRT") ||
+    err.contains("core dumped") ||
+    err.contains("Segmentation") ||
+    err.contains("Illegal instruction") {
     "trap"
   } else if err.contains("Oops, the compiler") ||
-    err.contains("Machine_error") || err.contains("Assertion failed") {
+    err.contains("Machine_error") ||
+    err.contains("Assertion failed") {
     "ice"
-  } else if err.contains("Error:") || err.contains("failed to build") ||
-    err.contains("error[") || err.contains("unknown method") {
+  } else if err.contains("Error:") ||
+    err.contains("failed to build") ||
+    err.contains("error[") ||
+    err.contains("unknown method") {
     "compile_error"
   } else {
     "runtime_error"
@@ -314,22 +443,35 @@ fn save_case(
     @stager.write_text(join(ev, "actual.txt"), actual) &&
     @stager.write_text(join(ev, "kind.txt"), kind) &&
     @stager.write_text(join(ev, "argv.txt"), argv)
-  ok && @fs.path_exists(join(ev, "main.mbt")) &&
+  ok &&
+  @fs.path_exists(join(ev, "main.mbt")) &&
   @fs.path_exists(join(ev, "actual.txt"))
 }
 
 ///|
 async fn main {
   let args = @env.args()
-  let out = match arg_value(args, "--out") { Some(s) => s; None => "/tmp/sem3" }
+  let out = match arg_value(args, "--out") {
+    Some(s) => s
+    None => "/tmp/sem3"
+  }
   let duration = num_arg(args, "--duration", 300)
   let limit = num_arg(args, "--limit", 100000)
   let seed_off = num_arg(args, "--seed", 1)
-  let inject = match arg_value(args, "--inject") { Some(s) => s; None => "" }
+  let inject = match arg_value(args, "--inject") {
+    Some(s) => s
+    None => ""
+  }
   let inject_node = args.contains("--inject-node")
   let inject_moon = args.contains("--inject-moon")
-  let forced_family = match arg_value(args, "--family") { Some(s) => s; None => "" }
-  let expected_override = match arg_value(args, "--expected") { Some(s) => s; None => "" }
+  let forced_family = match arg_value(args, "--family") {
+    Some(s) => s
+    None => ""
+  }
+  let expected_override = match arg_value(args, "--expected") {
+    Some(s) => s
+    None => ""
+  }
   let backend_timeout = num_arg(args, "--backend-timeout-ms", 30000)
   let no_node = args.contains("--no-node")
   let backend_cmds : Map[String, String] = Map([])
@@ -338,25 +480,38 @@ async fn main {
     if args[bi] == "--backend-cmd" && bi + 1 < args.length() {
       let spec = args[bi + 1]
       match spec.find("=") {
-        Some(eq) => backend_cmds.set(spec[0:eq].to_owned(), spec[eq + 1:].to_owned())
+        Some(eq) =>
+          backend_cmds.set(spec[0:eq].to_owned(), spec[eq + 1:].to_owned())
         None => ()
       }
       bi += 2
-    } else { bi += 1 }
+    } else {
+      bi += 1
+    }
   }
   let families = if forced_family != "" {
     [forced_family]
   } else {
-    ["i32", "i64", "string_ascii", "array_inbounds", "loop_counter", "array_oob", "expr_i32", "expr_i64", "boundary_i32", "boundary_i64", "array_alias", "utf8_string", "var_use", "if_else", "func_call", "array_nested", "struct_fields", "struct_nested", "enum_match", "generic_box", "closure_capture", "typed_nested", "typed_deep", "float_bits", "float_cmp", "float_format"]
+    [
+      "i32", "i64", "string_ascii", "array_inbounds", "loop_counter", "array_oob",
+      "expr_i32", "expr_i64", "boundary_i32", "boundary_i64", "array_alias", "utf8_string",
+      "var_use", "if_else", "func_call", "array_nested", "struct_fields", "struct_nested",
+      "enum_match", "generic_box", "closure_capture", "typed_nested", "typed_deep",
+      "float_bits", "float_cmp", "float_format",
+    ]
   }
   @stager.rm_rf(out)
   ensure_dir(out)
   let deadline = @env.now() + duration.to_uint64() * 1000UL
   let targets = ["js", "wasm-gc", "native"]
   let backend_stats : Map[String, (Int32, Int32, Int32, Int32, Int32)] = Map([])
-  for t in targets { backend_stats.set(t, (0, 0, 0, 0, 0)) }
+  for t in targets {
+    backend_stats.set(t, (0, 0, 0, 0, 0))
+  }
   let counts : Map[String, (Int32, Int32, Int32, Int32)] = Map([]) // attempts,witness,excluded,inconclusive
-  for f in families { counts.set(f, (0, 0, 0, 0)) }
+  for f in families {
+    counts.set(f, (0, 0, 0, 0))
+  }
   let mut cases = 0
   let mut unique_programs = 0
   let mut oracle_candidates = 0
@@ -370,7 +525,13 @@ async fn main {
       0x9e3779b97f4a7c15UL * cases.to_uint64() + seed_off.to_uint64() * 131UL,
     )
     let c = if expected_override != "" {
-      { family: c0.family, src: c0.src, expected: [expected_override], js: c0.js, excluded: c0.excluded }
+      {
+        family: c0.family,
+        src: c0.src,
+        expected: [expected_override],
+        js: c0.js,
+        excluded: c0.excluded,
+      }
     } else {
       c0
     }
@@ -378,22 +539,31 @@ async fn main {
     // result ("may abort or get an arbitrary value"); backend divergence here
     // is allowed, so it is excluded_domain rather than a witness.
     let excluded = c.excluded ||
-      ((family == "boundary_i32" || family == "boundary_i64") &&
-        (c.src.contains("/ -1") || c.src.contains("% -1")))
+      (
+        (family == "boundary_i32" || family == "boundary_i64") &&
+        (c.src.contains("/ -1") || c.src.contains("% -1"))
+      )
     let (at, wi, ex, inc) = counts.get(family).unwrap()
     counts.set(family, (at + 1, wi, ex, inc))
     let h = @corpus.sha1_hex(c.src)
-    if !seen.contains(h) { seen.set(h, ()); unique_programs += 1 }
+    if !seen.contains(h) {
+      seen.set(h, ())
+      unique_programs += 1
+    }
     if excluded {
       // Float formatting: policy-excluded, only counted.
       counts.set(family, (at + 1, wi, ex + 1, inc))
       continue
     }
     let wd = join(out, "work")
-    if !write_pkg(wd, c.src) { continue }
+    if !write_pkg(wd, c.src) {
+      continue
+    }
     let moon_ref = if inject_moon {
       let sh : Array[String] = []
-      for x in c.expected { sh.push(x + "9") }
+      for x in c.expected {
+        sh.push(x + "9")
+      }
       sh
     } else {
       c.expected
@@ -410,40 +580,57 @@ async fn main {
         let ev = join(join(out, "inconclusive"), cases.to_string())
         ensure_dir(ev)
         ignore(@stager.write_text(join(ev, "node.js"), c.js))
-        ignore(save_case(ev, "node_reference_failed", c.src, c.expected, c.js, "node -e ..."))
+        ignore(
+          save_case(
+            ev,
+            "node_reference_failed",
+            c.src,
+            c.expected,
+            c.js,
+            "node -e ...",
+          ),
+        )
         counts.set(family, (at + 1, wi, ex, inc + 1))
         continue
       }
       if !continue_ok {
         let placeholder = c.expected.length() == 1 && c.expected[0] == "<node>"
         if !placeholder {
-        // Two independent references disagree: this is the most valuable
-        // oracle candidate, not a backend witness.
-        let mut same = ne.length() == moon_ref.length()
-        if same {
-          for i, x in moon_ref { if ne[i] != x { same = false } }
-        }
-        if !same &&
-          !(c.expected.length() == 1 && c.expected[0] == "<node>") {
-          let ev = join(join(out, "reference_disagree"), cases.to_string())
-          let saved = save_case(
-            ev,
-            "reference_disagree",
-            c.src,
-            c.expected,
-            "moon_ref=" + moon_ref.join("|") + "\nnode_ref=" + ne.join("|"),
-            "node -e ...",
-          )
-          if !saved { println("{\"ok\":false,\"error\":\"ref evidence save failed\"}"); @env.exit(2) }
-          oracle_candidates += 1
-          counts.set(family, (at + 1, wi, ex, inc))
-          continue
-        }
+          // Two independent references disagree: this is the most valuable
+          // oracle candidate, not a backend witness.
+          let mut same = ne.length() == moon_ref.length()
+          if same {
+            for i, x in moon_ref {
+              if ne[i] != x {
+                same = false
+              }
+            }
+          }
+          if !same && !(c.expected.length() == 1 && c.expected[0] == "<node>") {
+            let ev = join(join(out, "reference_disagree"), cases.to_string())
+            let saved = save_case(
+              ev,
+              "reference_disagree",
+              c.src,
+              c.expected,
+              "moon_ref=" + moon_ref.join("|") + "\nnode_ref=" + ne.join("|"),
+              "node -e ...",
+            )
+            if !saved {
+              println("{\"ok\":false,\"error\":\"ref evidence save failed\"}")
+              @env.exit(2)
+            }
+            oracle_candidates += 1
+            counts.set(family, (at + 1, wi, ex, inc))
+            continue
+          }
         }
         ref_expected = ne
         if inject_node {
           let shifted : Array[String] = []
-          for x in ne { shifted.push(x + "9") }
+          for x in ne {
+            shifted.push(x + "9")
+          }
           ref_expected = shifted
         }
       }
@@ -452,20 +639,34 @@ async fn main {
     for t in targets {
       let cmd = backend_cmds.get(t)
       let r = match cmd {
-        Some(c) => @exec.run_isolated(
-          c, [t, join(wd, "main.mbt")], wd,
-          backend_timeout, max_output_bytes=1048576, mem_mb=2048,
-        )
-        None => @exec.run_isolated(
-          @stager.moon_path(), ["run", "main.mbt", "--target", t], wd,
-          backend_timeout, max_output_bytes=1048576, mem_mb=@stager.MOON_AS_MB,
-        )
+        Some(c) =>
+          @exec.run_isolated(
+            c,
+            [t, join(wd, "main.mbt")],
+            wd,
+            backend_timeout,
+            max_output_bytes=1048576,
+            mem_mb=2048,
+          )
+        None =>
+          @exec.run_isolated(
+            @stager.moon_path(),
+            ["run", "main.mbt", "--target", t],
+            wd,
+            backend_timeout,
+            max_output_bytes=1048576,
+            mem_mb=@stager.MOON_AS_MB,
+          )
       }
       let cls = target_class(r.rc, r.timed_out, r.stdout_truncated, r.stderr)
       obs.push({
         target: t,
         class: cls,
-        stage: if cls == "compile_error" || cls == "ice" { "compile" } else { "run" },
+        stage: if cls == "compile_error" || cls == "ice" {
+          "compile"
+        } else {
+          "run"
+        },
         out: r.stdout.trim_end().to_owned(),
         rc: r.rc,
         timed_out: r.timed_out,
@@ -480,17 +681,38 @@ async fn main {
       let (okc, trapc, other, to, tr) = backend_stats.get(o.target).unwrap()
       let no = if o.class == "ok" { okc + 1 } else { okc }
       let nt = if o.class == "trap" { trapc + 1 } else { trapc }
-      let no2 = if o.class != "ok" && o.class != "trap" { other + 1 } else { other }
+      let no2 = if o.class != "ok" && o.class != "trap" {
+        other + 1
+      } else {
+        other
+      }
       let nto = if o.timed_out { to + 1 } else { to }
       let ntr = if o.truncated { tr + 1 } else { tr }
       backend_stats.set(o.target, (no, nt, no2, nto, ntr))
     }
-    let actual = obs.map(fn(o) {
-      o.target + "[" + o.class + "] stage=" + o.stage + " rc=" + o.rc.to_string() +
-      " timed_out=" + o.timed_out.to_string() + " truncated=" + o.truncated.to_string() +
-      " ice=" + o.ice.to_string() + " bytes=" + o.bytes.to_string() + "\n" + o.out
-    }).join("\n---\n")
-    let argv = @stager.moon_path() + " run main.mbt --target js|wasm-gc|native\n"
+    let actual = obs
+      .map(fn(o) {
+        o.target +
+        "[" +
+        o.class +
+        "] stage=" +
+        o.stage +
+        " rc=" +
+        o.rc.to_string() +
+        " timed_out=" +
+        o.timed_out.to_string() +
+        " truncated=" +
+        o.truncated.to_string() +
+        " ice=" +
+        o.ice.to_string() +
+        " bytes=" +
+        o.bytes.to_string() +
+        "\n" +
+        o.out
+      })
+      .join("\n---\n")
+    let argv = @stager.moon_path() +
+      " run main.mbt --target js|wasm-gc|native\n"
     let mut verdict = "pass"
     let class_arr = obs.map(fn(o) { o.class })
     if !observations_complete(class_arr) {
@@ -501,27 +723,49 @@ async fn main {
       // Every backend must have actually executed and trapped; a compile
       // error/timeout is not a trap and must not be reported as pass.
       let mut all_trap = true
-      for o in obs { if o.class != "trap" { all_trap = false } }
-      if all_trap { verdict = "witness" } else { verdict = "inconclusive" }
+      for o in obs {
+        if o.class != "trap" {
+          all_trap = false
+        }
+      }
+      if all_trap {
+        verdict = "witness"
+      } else {
+        verdict = "inconclusive"
+      }
     } else {
       let mut any_ok = false
       let mut any_trap = false
       for o in obs {
-        if o.class == "ok" { any_ok = true }
-        if o.class == "trap" { any_trap = true }
+        if o.class == "ok" {
+          any_ok = true
+        }
+        if o.class == "trap" {
+          any_trap = true
+        }
       }
       if any_ok && any_trap {
         // One backend produced a value while another trapped: this IS a
         // cross-backend divergence, not an inconclusive run.
         verdict = "witness"
       } else {
-        for o in obs { if o.class != "ok" { verdict = "inconclusive" } }
+        for o in obs {
+          if o.class != "ok" {
+            verdict = "inconclusive"
+          }
+        }
       }
       if verdict == "pass" {
         let outs : Array[String] = []
-        for o in obs { outs.push(o.out) }
+        for o in obs {
+          outs.push(o.out)
+        }
         let mut same_out = true
-        for i in 1..<outs.length() { if outs[i] != outs[0] { same_out = false } }
+        for i in 1..<outs.length() {
+          if outs[i] != outs[0] {
+            same_out = false
+          }
+        }
         let mut matched_count = 0
         for i, o in obs {
           let want : Array[String] = []
@@ -535,12 +779,22 @@ async fn main {
             )
           }
           let got : Array[String] = []
-          for l in o.out.split("\n") { if l != "" { got.push(l.to_owned()) } }
+          for l in o.out.split("\n") {
+            if l != "" {
+              got.push(l.to_owned())
+            }
+          }
           let mut matches = got.length() == want.length()
           if matches {
-            for j, w in want { if got[j] != w { matches = false } }
+            for j, w in want {
+              if got[j] != w {
+                matches = false
+              }
+            }
           }
-          if matches { matched_count += 1 }
+          if matches {
+            matched_count += 1
+          }
         }
         if matched_count == obs.length() {
           verdict = "pass"
@@ -557,16 +811,35 @@ async fn main {
     if verdict == "oracle" {
       oracle_candidates += 1
       let ev = join(join(out, "oracle_candidate"), cases.to_string())
-      let saved = save_case(ev, verdict, c.src, c.expected, actual + "\n" + classes, argv)
+      let saved = save_case(
+        ev,
+        verdict,
+        c.src,
+        c.expected,
+        actual + "\n" + classes,
+        argv,
+      )
       if !saved {
         println("{\"ok\":false,\"error\":\"oracle save failed\"}")
         @env.exit(2)
       }
     } else if verdict != "pass" {
-      let ev = join(join(out, if verdict == "witness" { "witness" } else { "inconclusive" }), cases.to_string())
-      let saved = save_case(ev, verdict, c.src, c.expected, actual + "\n" + classes, argv)
+      let ev = join(
+        join(out, if verdict == "witness" { "witness" } else { "inconclusive" }),
+        cases.to_string(),
+      )
+      let saved = save_case(
+        ev,
+        verdict,
+        c.src,
+        c.expected,
+        actual + "\n" + classes,
+        argv,
+      )
       if !saved {
-        println("{\"ok\":false,\"error\":\"witness save failed at " + ev + "\"}")
+        println(
+          "{\"ok\":false,\"error\":\"witness save failed at " + ev + "\"}",
+        )
         @env.exit(2)
       }
       // Count only after the evidence is durable.
@@ -586,23 +859,49 @@ async fn main {
   b.write_string(",\"backend_obs\":{")
   let mut bfirst = true
   for t in targets {
-    if !bfirst { b.write_string(",") }
+    if !bfirst {
+      b.write_string(",")
+    }
     bfirst = false
     let (okc, trapc, other, to, tr) = backend_stats.get(t).unwrap()
-    b.write_string("\"" + t + "\":{\"ok\":" + okc.to_string() + ",\"trap\":" + trapc.to_string() +
-      ",\"other\":" + other.to_string() + ",\"timeout\":" + to.to_string() +
-      ",\"truncated\":" + tr.to_string() + "}")
+    b.write_string(
+      "\"" +
+      t +
+      "\":{\"ok\":" +
+      okc.to_string() +
+      ",\"trap\":" +
+      trapc.to_string() +
+      ",\"other\":" +
+      other.to_string() +
+      ",\"timeout\":" +
+      to.to_string() +
+      ",\"truncated\":" +
+      tr.to_string() +
+      "}",
+    )
   }
   b.write_string("}")
   b.write_string(",\"families\":{")
   let mut first = true
   for f in families {
     let (a, w, e, inc) = counts.get(f).unwrap()
-    if !first { b.write_string(",") }
+    if !first {
+      b.write_string(",")
+    }
     first = false
-    b.write_string("\"" + f + "\":{\"attempts\":" + a.to_string() + ",\"witness\":" +
-      w.to_string() + ",\"excluded\":" + e.to_string() +
-      ",\"inconclusive\":" + inc.to_string() + "}")
+    b.write_string(
+      "\"" +
+      f +
+      "\":{\"attempts\":" +
+      a.to_string() +
+      ",\"witness\":" +
+      w.to_string() +
+      ",\"excluded\":" +
+      e.to_string() +
+      ",\"inconclusive\":" +
+      inc.to_string() +
+      "}",
+    )
   }
   b.write_string("}}")
   println(b.to_string())
@@ -626,49 +925,58 @@ enum TE {
 }
 
 ///|
-fn te_u64(v : Int64) -> UInt64 { v.reinterpret_as_uint64() }
+fn te_u64(v : Int64) -> UInt64 {
+  v.reinterpret_as_uint64()
+}
 
 ///|
-fn te_i64(u : UInt64) -> Int64 { u.reinterpret_as_int64() }
+fn te_i64(u : UInt64) -> Int64 {
+  u.reinterpret_as_int64()
+}
 
 ///|
 fn te_wrap32(v : Int64) -> Int64 {
   let x = v & 0xFFFFFFFFL
-  if x >= 0x80000000L { x - 0x100000000L } else { x }
+  if x >= 0x80000000L {
+    x - 0x100000000L
+  } else {
+    x
+  }
 }
 
 ///|
 fn te_eval(t : TE, bits : Int32) -> Int64 {
   match t {
     C(v) => if bits == 32 { te_wrap32(v) } else { v }
-    Add(a, b) => {
+    Add(a, b) =>
       if bits == 64 {
         te_i64(te_u64(te_eval(a, 64)) + te_u64(te_eval(b, 64)))
       } else {
         te_wrap32(te_eval(a, 32) + te_eval(b, 32))
       }
-    }
-    Sub(a, b) => {
+    Sub(a, b) =>
       if bits == 64 {
         te_i64(te_u64(te_eval(a, 64)) - te_u64(te_eval(b, 64)))
       } else {
         te_wrap32(te_eval(a, 32) - te_eval(b, 32))
       }
-    }
-    Mul(a, b) => {
+    Mul(a, b) =>
       if bits == 64 {
         te_i64(te_u64(te_eval(a, 64)) * te_u64(te_eval(b, 64)))
       } else {
         te_wrap32(te_eval(a, 32) * te_eval(b, 32))
       }
-    }
     Div(a, b) => {
       let d = te_eval(b, bits)
       if d == 0L {
         0L
       } else {
         let v = te_eval(a, bits) / d
-        if bits == 32 { te_wrap32(v) } else { v }
+        if bits == 32 {
+          te_wrap32(v)
+        } else {
+          v
+        }
       }
     }
     Mod(a, b) => {
@@ -677,7 +985,11 @@ fn te_eval(t : TE, bits : Int32) -> Int64 {
         0L
       } else {
         let v = te_eval(a, bits) % d
-        if bits == 32 { te_wrap32(v) } else { v }
+        if bits == 32 {
+          te_wrap32(v)
+        } else {
+          v
+        }
       }
     }
     BAnd(a, b) => te_eval(a, bits) & te_eval(b, bits)
@@ -687,7 +999,11 @@ fn te_eval(t : TE, bits : Int32) -> Int64 {
       // Shift counts are Int (32-bit) at the source level even for Int64.
       let sh = te_eval(b, 32) & (if bits == 32 { 31L } else { 63L })
       let v = te_eval(a, bits) << sh.to_int()
-      if bits == 32 { te_wrap32(v) } else { v }
+      if bits == 32 {
+        te_wrap32(v)
+      } else {
+        v
+      }
     }
     Shr(a, b) => {
       let sh = te_eval(b, 32) & (if bits == 32 { 31L } else { 63L })
@@ -778,11 +1094,22 @@ fn gen_expr(seed : UInt64, bits : Int32) -> Case {
   let src = "fn main {\n  println((" + expr + ").to_string())\n}\n"
   let js = if bits == 32 {
     "const d32=(a,b)=>b===0?0:(a/b)|0;const m32=(a,b)=>b===0?0:(a%b)|0; console.log(((" +
-    te_js32(t) + ")|0).toString());\n"
+    te_js32(t) +
+    ")|0).toString());\n"
   } else {
     "console.log((" + te_js64(t) + ").toString());\n"
   }
-  { family: if bits == 32 { "expr_i32" } else { "expr_i64" }, src, expected: [e.to_string()], js, excluded: false }
+  {
+    family: if bits == 32 {
+      "expr_i32"
+    } else {
+      "expr_i64"
+    },
+    src,
+    expected: [e.to_string()],
+    js,
+    excluded: false,
+  }
 }
 
 ///|
@@ -804,7 +1131,7 @@ fn gen_boundary(seed : UInt64) -> Case {
   let i = rng.int(cases.length())
   let (expr, exp) = cases[i]
   let src = "fn main {\n  println((" + expr + ").to_string())\n}\n"
-  { family: "boundary_i32", src, expected: [exp], js: "", excluded: false }
+  { family: "boundary_i32", src, expected: [exp], js: "", excluded: false, }
 }
 
 ///|
@@ -825,19 +1152,30 @@ fn gen_boundary64(seed : UInt64) -> Case {
   let i = rng.int(cases.length())
   let (expr, exp) = cases[i]
   let src = "fn main {\n  println((" + expr + ").to_string())\n}\n"
-  { family: "boundary_i64", src, expected: [exp], js: "", excluded: false }
+  { family: "boundary_i64", src, expected: [exp], js: "", excluded: false, }
 }
 
 ///|
 fn gen_alias(seed : UInt64) -> Case {
   let rng = @mutate.Rng::new(seed)
   let v = rng.int(20)
-  let src = "fn main {\n  let xs : Array[Int] = [" + v.to_string() +
-    "]\n  let ys = xs\n  ys[0] = " + (v + 1).to_string() +
+  let src = "fn main {\n  let xs : Array[Int] = [" +
+    v.to_string() +
+    "]\n  let ys = xs\n  ys[0] = " +
+    (v + 1).to_string() +
     "\n  println(xs[0].to_string())\n}\n"
-  let js = "const xs=[" + v.to_string() + "]; const ys=xs; ys[0]=" + (v + 1).to_string() +
+  let js = "const xs=[" +
+    v.to_string() +
+    "]; const ys=xs; ys[0]=" +
+    (v + 1).to_string() +
     "; console.log(xs[0]);\n"
-  { family: "array_alias", src, expected: [(v + 1).to_string()], js, excluded: false }
+  {
+    family: "array_alias",
+    src,
+    expected: [(v + 1).to_string()],
+    js,
+    excluded: false,
+  }
 }
 
 ///|
@@ -845,15 +1183,44 @@ fn gen_utf8(seed : UInt64) -> Case {
   let rng = @mutate.Rng::new(seed)
   let strs = ["é", "éa", "🙂", "aé🙂", "日本語"]
   let s = strs[rng.int(strs.length())]
-  let src = "fn main {\n  let s = \"" + s +
+  let src = "fn main {\n  let s = \"" +
+    s +
     "\"\n  println(s.length().to_string())\n  println(s.char_length().to_string())\n}\n"
   // Probe (all three backends agree): length() counts UTF-16 code units,
   // char_length() counts Unicode scalar values.  "é"=1/1, "🙂"=2/1,
   // "aé🙂"=4/3, "日本語"=3/3.
-  let units = if s == "🙂" { 2 } else if s == "aé🙂" { 4 } else if s == "éa" { 2 } else if s == "日本語" { 3 } else { 1 }
-  let chars = if s == "🙂" { 1 } else if s == "aé🙂" { 3 } else if s == "éa" { 2 } else if s == "日本語" { 3 } else { 1 }
-  let js = "const s=\"" + s + "\"; console.log(s.length); console.log([...s].length);\n"
-  { family: "utf8_string", src, expected: [units.to_string(), chars.to_string()], js, excluded: false }
+  let units = if s == "🙂" {
+    2
+  } else if s == "aé🙂" {
+    4
+  } else if s == "éa" {
+    2
+  } else if s == "日本語" {
+    3
+  } else {
+    1
+  }
+  let chars = if s == "🙂" {
+    1
+  } else if s == "aé🙂" {
+    3
+  } else if s == "éa" {
+    2
+  } else if s == "日本語" {
+    3
+  } else {
+    1
+  }
+  let js = "const s=\"" +
+    s +
+    "\"; console.log(s.length); console.log([...s].length);\n"
+  {
+    family: "utf8_string",
+    src,
+    expected: [units.to_string(), chars.to_string()],
+    js,
+    excluded: false,
+  }
 }
 
 ///|
@@ -861,11 +1228,19 @@ fn gen_var(seed : UInt64) -> Case {
   let rng = @mutate.Rng::new(seed)
   let t = te_gen(rng, 3, 32)
   let v = te_eval(t, 32)
-  let src = "fn main {\n  let x = " + te_render(t) +
+  let src = "fn main {\n  let x = " +
+    te_render(t) +
     "\n  let y = x + x\n  println(y.to_string())\n}\n"
   let js = "const d32=(a,b)=>b===0?0:(a/b)|0;const m32=(a,b)=>b===0?0:(a%b)|0; const x=" +
-    te_js32(t) + "; console.log(((x+x)|0).toString());\n"
-  { family: "var_use", src, expected: [te_wrap32(v + v).to_string()], js, excluded: false }
+    te_js32(t) +
+    "; console.log(((x+x)|0).toString());\n"
+  {
+    family: "var_use",
+    src,
+    expected: [te_wrap32(v + v).to_string()],
+    js,
+    excluded: false,
+  }
 }
 
 ///|
@@ -877,12 +1252,21 @@ fn gen_if(seed : UInt64) -> Case {
   let vb = te_eval(b, 32)
   let take_a = va < vb
   let v = if take_a { va } else { vb }
-  let src = "fn main {\n  let x = if (" + te_render(a) + " < " + te_render(b) +
-    ") { " + te_render(a) + " } else { " + te_render(b) +
+  let src = "fn main {\n  let x = if (" +
+    te_render(a) +
+    " < " +
+    te_render(b) +
+    ") { " +
+    te_render(a) +
+    " } else { " +
+    te_render(b) +
     " }\n  println(x.to_string())\n}\n"
   let js = "const d32=(a,b)=>b===0?0:(a/b)|0;const m32=(a,b)=>b===0?0:(a%b)|0; const a=" +
-    te_js32(a) + "; const b=" + te_js32(b) + "; console.log((((a<b)?a:b)|0).toString());\n"
-  { family: "if_else", src, expected: [v.to_string()], js, excluded: false }
+    te_js32(a) +
+    "; const b=" +
+    te_js32(b) +
+    "; console.log((((a<b)?a:b)|0).toString());\n"
+  { family: "if_else", src, expected: [v.to_string()], js, excluded: false, }
 }
 
 ///|
@@ -892,11 +1276,16 @@ fn gen_func(seed : UInt64) -> Case {
   let b = rng.int(200).to_int64() - 100L
   let v = a + b
   let src = "fn add(a : Int, b : Int) -> Int { a + b }\nfn main {\n  let x = " +
-    a.to_string() + "\n  let y = " + b.to_string() +
+    a.to_string() +
+    "\n  let y = " +
+    b.to_string() +
     "\n  println(add(x, y).to_string())\n}\n"
-  let js = "const a=" + a.to_string() + "; const b=" + b.to_string() +
+  let js = "const a=" +
+    a.to_string() +
+    "; const b=" +
+    b.to_string() +
     "; console.log(((a+b)|0).toString());\n"
-  { family: "func_call", src, expected: [v.to_string()], js, excluded: false }
+  { family: "func_call", src, expected: [v.to_string()], js, excluded: false, }
 }
 
 ///|
@@ -904,11 +1293,23 @@ fn gen_nested_array(seed : UInt64) -> Case {
   let rng = @mutate.Rng::new(seed)
   let a = rng.int(10)
   let b = rng.int(10)
-  let src = "fn main {\n  let xs : Array[Array[Int]] = [[" + a.to_string() +
-    ", " + b.to_string() + "], [3, 4]]\n  println(xs[0][1].to_string())\n}\n"
-  let js = "const xs=[[" + a.to_string() + "," + b.to_string() +
+  let src = "fn main {\n  let xs : Array[Array[Int]] = [[" +
+    a.to_string() +
+    ", " +
+    b.to_string() +
+    "], [3, 4]]\n  println(xs[0][1].to_string())\n}\n"
+  let js = "const xs=[[" +
+    a.to_string() +
+    "," +
+    b.to_string() +
     "],[3,4]]; console.log(xs[0][1]);\n"
-  { family: "array_nested", src, expected: [b.to_string()], js, excluded: false }
+  {
+    family: "array_nested",
+    src,
+    expected: [b.to_string()],
+    js,
+    excluded: false,
+  }
 }
 
 ///|
@@ -917,11 +1318,22 @@ fn gen_struct(seed : UInt64) -> Case {
   let a = rng.int(100)
   let b = rng.int(100)
   let src = "struct P { x : Int; y : Int }\nfn sum(p : P) -> Int { p.x + p.y }\nfn main {\n  let p : P = { x: " +
-    a.to_string() + ", y: " + b.to_string() +
+    a.to_string() +
+    ", y: " +
+    b.to_string() +
     " }\n  println(p.x.to_string())\n  println(p.y.to_string())\n  println(sum(p).to_string())\n}\n"
-  let js = "const p={x:" + a.to_string() + ",y:" + b.to_string() +
+  let js = "const p={x:" +
+    a.to_string() +
+    ",y:" +
+    b.to_string() +
     "}; console.log(p.x); console.log(p.y); console.log((p.x+p.y)|0);\n"
-  { family: "struct_fields", src, expected: [a.to_string(), b.to_string(), (a + b).to_string()], js, excluded: false }
+  {
+    family: "struct_fields",
+    src,
+    expected: [a.to_string(), b.to_string(), (a + b).to_string()],
+    js,
+    excluded: false,
+  }
 }
 
 ///|
@@ -930,11 +1342,22 @@ fn gen_nested_struct(seed : UInt64) -> Case {
   let a = rng.int(50)
   let b = rng.int(50)
   let src = "struct Inner { v : Int }\nstruct Outer { a : Inner; b : Int }\nfn main {\n  let o : Outer = { a: { v: " +
-    a.to_string() + " }, b: " + b.to_string() +
+    a.to_string() +
+    " }, b: " +
+    b.to_string() +
     " }\n  println(o.a.v.to_string())\n  println(o.b.to_string())\n}\n"
-  let js = "const i={v:" + a.to_string() + "}; const o={a:i,b:" + b.to_string() +
+  let js = "const i={v:" +
+    a.to_string() +
+    "}; const o={a:i,b:" +
+    b.to_string() +
     "}; console.log(o.a.v); console.log(o.b);\n"
-  { family: "struct_nested", src, expected: [a.to_string(), b.to_string()], js, excluded: false }
+  {
+    family: "struct_nested",
+    src,
+    expected: [a.to_string(), b.to_string()],
+    js,
+    excluded: false,
+  }
 }
 
 ///|
@@ -945,16 +1368,37 @@ fn gen_enum(seed : UInt64) -> Case {
   let y = rng.int(30)
   if tag == 0 {
     let src = "enum E { A; B(Int); C(Int, Int) }\nfn main {\n  let e : E = A\n  let r = match e {\n    A => 0\n    B(n) => n\n    C(a, b) => a + b\n  }\n  println(r.to_string())\n}\n"
-    { family: "enum_match", src, expected: ["0"], js: "console.log(0);\n", excluded: false }
+    {
+      family: "enum_match",
+      src,
+      expected: ["0"],
+      js: "console.log(0);\n",
+      excluded: false,
+    }
   } else if tag == 1 {
-    let src = "enum E { A; B(Int); C(Int, Int) }\nfn main {\n  let e : E = B(" + x.to_string() +
+    let src = "enum E { A; B(Int); C(Int, Int) }\nfn main {\n  let e : E = B(" +
+      x.to_string() +
       ")\n  let r = match e {\n    A => 0\n    B(n) => n\n    C(a, b) => a + b\n  }\n  println(r.to_string())\n}\n"
-    { family: "enum_match", src, expected: [x.to_string()], js: "console.log(" + x.to_string() + ");\n", excluded: false }
+    {
+      family: "enum_match",
+      src,
+      expected: [x.to_string()],
+      js: "console.log(" + x.to_string() + ");\n",
+      excluded: false,
+    }
   } else {
-    let src = "enum E { A; B(Int); C(Int, Int) }\nfn main {\n  let e : E = C(" + x.to_string() +
-      ", " + y.to_string() +
+    let src = "enum E { A; B(Int); C(Int, Int) }\nfn main {\n  let e : E = C(" +
+      x.to_string() +
+      ", " +
+      y.to_string() +
       ")\n  let r = match e {\n    A => 0\n    B(n) => n\n    C(a, b) => a + b\n  }\n  println(r.to_string())\n}\n"
-    { family: "enum_match", src, expected: [(x + y).to_string()], js: "console.log(" + (x + y).to_string() + ");\n", excluded: false }
+    {
+      family: "enum_match",
+      src,
+      expected: [(x + y).to_string()],
+      js: "console.log(" + (x + y).to_string() + ");\n",
+      excluded: false,
+    }
   }
 }
 
@@ -965,7 +1409,13 @@ fn gen_box(seed : UInt64) -> Case {
   let src = "enum Box[T] { Val(T) }\nfn main {\n  let b : Box[Int] = Box::Val(" +
     v.to_string() +
     ")\n  match b { Box::Val(x) => println(x.to_string()) }\n}\n"
-  { family: "generic_box", src, expected: [v.to_string()], js: "console.log(" + v.to_string() + ");\n", excluded: false }
+  {
+    family: "generic_box",
+    src,
+    expected: [v.to_string()],
+    js: "console.log(" + v.to_string() + ");\n",
+    excluded: false,
+  }
 }
 
 ///|
@@ -973,12 +1423,23 @@ fn gen_closure(seed : UInt64) -> Case {
   let rng = @mutate.Rng::new(seed)
   let k = rng.int(50)
   let x = rng.int(50)
-  let src = "fn main {\n  let k = " + k.to_string() +
-    "\n  let f = fn(x : Int) -> Int { x + k }\n  println(f(" + x.to_string() +
+  let src = "fn main {\n  let k = " +
+    k.to_string() +
+    "\n  let f = fn(x : Int) -> Int { x + k }\n  println(f(" +
+    x.to_string() +
     ").to_string())\n}\n"
-  let js = "const k=" + k.to_string() + "; const f=(x)=>x+k; console.log(f(" +
-    x.to_string() + "));\n"
-  { family: "closure_capture", src, expected: [(k + x).to_string()], js, excluded: false }
+  let js = "const k=" +
+    k.to_string() +
+    "; const f=(x)=>x+k; console.log(f(" +
+    x.to_string() +
+    "));\n"
+  {
+    family: "closure_capture",
+    src,
+    expected: [(k + x).to_string()],
+    js,
+    excluded: false,
+  }
 }
 
 ///|
@@ -987,11 +1448,22 @@ fn gen_typed_nested(seed : UInt64) -> Case {
   let a = rng.int(30)
   let b = rng.int(30)
   let src = "struct Inner { v : Int }\nenum Box[T] { Val(T) }\nenum E { A; B(Box[Inner]) }\nstruct Outer { e : E; k : Int }\nfn main {\n  let o : Outer = { e: B(Box::Val({ v: " +
-    a.to_string() + " })), k: " + b.to_string() +
+    a.to_string() +
+    " })), k: " +
+    b.to_string() +
     " }\n  let r = match o.e {\n    A => 0\n    B(bx) => match bx {\n      Box::Val(i) => i.v + o.k\n    }\n  }\n  println(r.to_string())\n}\n"
-  let js = "const i={v:" + a.to_string() + "}; const bx={tag:'Val',v:i}; const o={e:{tag:'B',p:bx},k:" +
-    b.to_string() + "}; console.log((o.k+i.v)|0);\n"
-  { family: "typed_nested", src, expected: [(a + b).to_string()], js, excluded: false }
+  let js = "const i={v:" +
+    a.to_string() +
+    "}; const bx={tag:'Val',v:i}; const o={e:{tag:'B',p:bx},k:" +
+    b.to_string() +
+    "}; console.log((o.k+i.v)|0);\n"
+  {
+    family: "typed_nested",
+    src,
+    expected: [(a + b).to_string()],
+    js,
+    excluded: false,
+  }
 }
 
 ///|
@@ -1020,13 +1492,17 @@ fn te_js64(t : TE) -> String {
     Add(a, b) => "BigInt.asIntN(64," + te_js64(a) + " + " + te_js64(b) + ")"
     Sub(a, b) => "BigInt.asIntN(64," + te_js64(a) + " - " + te_js64(b) + ")"
     Mul(a, b) => "BigInt.asIntN(64," + te_js64(a) + " * " + te_js64(b) + ")"
-    Div(a, b) => "BigInt.asIntN(64," + te_js64(a) + "/" + "(" + te_js64(b) + "||1n))"
-    Mod(a, b) => "BigInt.asIntN(64," + te_js64(a) + "%" + "(" + te_js64(b) + "||1n))"
+    Div(a, b) =>
+      "BigInt.asIntN(64," + te_js64(a) + "/" + "(" + te_js64(b) + "||1n))"
+    Mod(a, b) =>
+      "BigInt.asIntN(64," + te_js64(a) + "%" + "(" + te_js64(b) + "||1n))"
     BAnd(a, b) => "BigInt.asIntN(64," + te_js64(a) + " & " + te_js64(b) + ")"
     BOr(a, b) => "BigInt.asIntN(64," + te_js64(a) + " | " + te_js64(b) + ")"
     BXor(a, b) => "BigInt.asIntN(64," + te_js64(a) + " ^ " + te_js64(b) + ")"
-    Shl(a, b) => "BigInt.asIntN(64," + te_js64(a) + "<< (" + te_js64(b) + " & 63n))"
-    Shr(a, b) => "BigInt.asIntN(64," + te_js64(a) + ">> (" + te_js64(b) + " & 63n))"
+    Shl(a, b) =>
+      "BigInt.asIntN(64," + te_js64(a) + "<< (" + te_js64(b) + " & 63n))"
+    Shr(a, b) =>
+      "BigInt.asIntN(64," + te_js64(a) + ">> (" + te_js64(b) + " & 63n))"
   }
 }
 
@@ -1038,21 +1514,37 @@ fn gen_typed_deep(seed : UInt64) -> Case {
   let c = rng.int(20)
   let d = rng.int(20)
   let src = "struct Leaf { v : Int }\nstruct Bucket { xs : Array[Leaf]; k : Int }\nenum Box[T] { Val(T) }\nenum Holder { Empty; Has(Box[Bucket]) }\nstruct Root { h : Holder; n : Int }\nfn main {\n  let r : Root = { h: Has(Box::Val({ xs: [{ v: " +
-    a.to_string() + " }, { v: " + b.to_string() + " }], k: " + c.to_string() +
-    " })), n: " + d.to_string() +
+    a.to_string() +
+    " }, { v: " +
+    b.to_string() +
+    " }], k: " +
+    c.to_string() +
+    " })), n: " +
+    d.to_string() +
     " }\n  let out = match r.h {\n    Empty => 0\n    Has(bx) => match bx {\n      Box::Val(bk) => bk.xs[1].v + bk.k + r.n\n    }\n  }\n  println(out.to_string())\n}\n"
-  let js = "const leafs=[{v:" + a.to_string() + "},{v:" + b.to_string() +
-    "}]; const bk={xs:leafs,k:" + c.to_string() +
-    "}; const r={h:{tag:'Has',p:{tag:'Val',v:bk}},n:" + d.to_string() +
+  let js = "const leafs=[{v:" +
+    a.to_string() +
+    "},{v:" +
+    b.to_string() +
+    "}]; const bk={xs:leafs,k:" +
+    c.to_string() +
+    "}; const r={h:{tag:'Has',p:{tag:'Val',v:bk}},n:" +
+    d.to_string() +
     "}; console.log((bk.xs[1].v+bk.k+r.n)|0);\n"
-  { family: "typed_deep", src, expected: [(b + c + d).to_string()], js, excluded: false }
+  {
+    family: "typed_deep",
+    src,
+    expected: [(b + c + d).to_string()],
+    js,
+    excluded: false,
+  }
 }
 
 ///|
 fn gen_float_bits(seed : UInt64) -> Case {
   let rng = @mutate.Rng::new(seed)
   let a = rng.int(1000).to_double() / 8.0
-  let b = (rng.int(1000).to_double() / 8.0) + 0.5
+  let b = rng.int(1000).to_double() / 8.0 + 0.5
   let op = rng.int(11)
   let (mexpr, jexpr, is_nan) = if op == 0 {
     ("a + b", "a + b", false)
@@ -1078,13 +1570,21 @@ fn gen_float_bits(seed : UInt64) -> Case {
     ("a.max(b)", "Math.max(a, b)", false)
   }
   // Negative sqrt would be NaN; the inputs are positive, but keep the guard.
-  let src = "fn main {\n  let a : Double = " + a.to_string() + "\n  let b : Double = " +
-    b.to_string() + "\n  let r : Double = " + mexpr +
+  let src = "fn main {\n  let a : Double = " +
+    a.to_string() +
+    "\n  let b : Double = " +
+    b.to_string() +
+    "\n  let r : Double = " +
+    mexpr +
     "\n  println(r.reinterpret_as_uint64().to_string())\n}\n"
-  let js = "const a=" + a.to_string() + "; const b=" + b.to_string() +
+  let js = "const a=" +
+    a.to_string() +
+    "; const b=" +
+    b.to_string() +
     "; const f=(x)=>{const dv=new DataView(new ArrayBuffer(8));dv.setFloat64(0,x);return dv.getBigUint64(0).toString()}; console.log(f(" +
-    jexpr + "));\n"
-  { family: "float_bits", src, expected: ["<node>"], js, excluded: is_nan }
+    jexpr +
+    "));\n"
+  { family: "float_bits", src, expected: ["<node>"], js, excluded: is_nan, }
 }
 
 ///|
@@ -1093,11 +1593,33 @@ fn gen_float_cmp(seed : UInt64) -> Case {
   let a = rng.int(100).to_double() / 4.0
   let b = rng.int(100).to_double() / 4.0
   let op = rng.int(3)
-  let mexpr = if op == 0 { "a < b" } else if op == 1 { "a == b" } else { "a > b" }
-  let jexpr = if op == 0 { "a < b" } else if op == 1 { "a === b" } else { "a > b" }
-  let src = "fn main {\n  let a : Double = " + a.to_string() + "\n  let b : Double = " +
-    b.to_string() + "\n  println((" + mexpr + ").to_string())\n}\n"
-  let js = "const a=" + a.to_string() + "; const b=" + b.to_string() +
-    "; console.log(String(" + jexpr + "));\n"
-  { family: "float_cmp", src, expected: ["<node>"], js, excluded: false }
+  let mexpr = if op == 0 {
+    "a < b"
+  } else if op == 1 {
+    "a == b"
+  } else {
+    "a > b"
+  }
+  let jexpr = if op == 0 {
+    "a < b"
+  } else if op == 1 {
+    "a === b"
+  } else {
+    "a > b"
+  }
+  let src = "fn main {\n  let a : Double = " +
+    a.to_string() +
+    "\n  let b : Double = " +
+    b.to_string() +
+    "\n  println((" +
+    mexpr +
+    ").to_string())\n}\n"
+  let js = "const a=" +
+    a.to_string() +
+    "; const b=" +
+    b.to_string() +
+    "; console.log(String(" +
+    jexpr +
+    "));\n"
+  { family: "float_cmp", src, expected: ["<node>"], js, excluded: false, }
 }

@@ -1191,7 +1191,9 @@ test "edge identity: baseline, candidate, cross-config, cap" {
   assert_eq(edge_universe_add_scoped(cov, "bin1|cfg2|mbt", ["p3,p4"]), 1)
   assert_true(cov.edge_collisions >= 1)
   // Fill to the cap, then require an explicit degraded status, not a silent 0.
-  let _ = edge_universe_add_scoped(cov, bin1, ["q1,q2", "q2,q3", "q3,q4", "q4,q5"])
+  let _ = edge_universe_add_scoped(cov, bin1, [
+    "q1,q2", "q2,q3", "q3,q4", "q4,q5",
+  ])
   let _ = edge_universe_add_scoped(cov, bin1, ["r1,r2"])
   assert_true(cov.edge_saturated)
   assert_eq(edge_status(cov), "degraded_cap")
@@ -1213,7 +1215,10 @@ async test "coverage state without checksum is rejected; edges respect the cap" 
   cfg.coverage_state = out + "/coverage_state.jsonl"
   // Corrupt the header checksum: the body exists but must not be trusted.
   let txt = @stager.read_text(cfg.coverage_state)
-  let nl = match txt.find("\n") { Some(i) => i + 1; None => txt.length() }
+  let nl = match txt.find("\n") {
+    Some(i) => i + 1
+    None => txt.length()
+  }
   let payload = txt[nl:].to_owned()
   ignore(
     @stager.write_text(
@@ -1254,7 +1259,17 @@ async test "backpressure wait returns immediately on stop with a full queue" {
   )
   q.stop = true
   let t0 = @env.now()
-  let ok = trace_submit(cfg, q, @trace.T1, "two", "two", "in.mbt", "", false, "cfg2")
+  let ok = trace_submit(
+    cfg,
+    q,
+    @trace.T1,
+    "two",
+    "two",
+    "in.mbt",
+    "",
+    false,
+    "cfg2",
+  )
   let elapsed = @env.now() - t0
   assert_false(ok)
   assert_true(elapsed < 2000UL)
@@ -1277,7 +1292,12 @@ async test "backpressure deadline ends the wait without a consumer" {
 
 ///|
 test "backend diff classifier: none, witness, excluded" {
-  assert_eq(backend_diff_class("Total tests: 1, passed: 1.", "Total tests: 1, passed: 1.", 0, 0), "none")
+  assert_eq(
+    backend_diff_class(
+      "Total tests: 1, passed: 1.", "Total tests: 1, passed: 1.", 0, 0,
+    ),
+    "none",
+  )
   assert_eq(backend_diff_class("passed: 1", "passed: 0", 0, 1), "witness")
   assert_eq(backend_diff_class("Float nan", "Float 0.0", 0, 0), "excluded")
   assert_eq(backend_diff_class("Int64 9223...", "Int64 42", 0, 0), "excluded")
@@ -1295,9 +1315,14 @@ test "backend diff ignores harness metadata and zero-test backends" {
   assert_eq(backend_diff_class(c, e, 1, 0), "witness")
 }
 
+///|
 test "TEST_FAIL signature slug separates test names" {
-  let a = @cluster.test_signature("test lib_test.mbt:1 (\"a\") failed: FAILED: `1 != 2`", "")
-  let b = @cluster.test_signature("test lib_test.mbt:1 (\"b\") failed: FAILED: `1 != 2`", "")
+  let a = @cluster.test_signature(
+    "test lib_test.mbt:1 (\"a\") failed: FAILED: `1 != 2`", "",
+  )
+  let b = @cluster.test_signature(
+    "test lib_test.mbt:1 (\"b\") failed: FAILED: `1 != 2`", "",
+  )
   assert_true(a.contains("test|a|FAILED"))
   assert_true(b.contains("test|b|FAILED"))
   assert_false(@corpus.dir_slug(a) == @corpus.dir_slug(b))

@@ -157,22 +157,34 @@ fn split_ws(s : String) -> Array[String] {
 /// the recorded file, run the recorded argv.
 fn test_line(s : String, marker : String) -> String {
   for line in s.split("\n") {
-    if line.contains(marker) { return line.to_owned() }
+    if line.contains(marker) {
+      return line.to_owned()
+    }
   }
   ""
 }
 
+///|
 fn test_sig(out : String, err : String) -> String {
   let line = test_line(out + "\n" + err, "failed:")
   let mut i = match line.find("(\"") {
     Some(v) => v + 2
-    None => match line.find("(\\\"") { Some(v) => v + 3; None => 0 }
+    None =>
+      match line.find("(\\\"") {
+        Some(v) => v + 3
+        None => 0
+      }
   }
   let start = i
-  while i < line.length() && line.get_char(i) != Some('"') { i += 1 }
+  while i < line.length() && line.get_char(i) != Some('"') {
+    i += 1
+  }
   let name = if i > start { line[start:i].to_owned() } else { "" }
   let aline = test_line(out + "\n" + err, "FAILED")
-  let at = match aline.find("FAILED") { Some(j) => aline[j:].to_owned(); None => "" }
+  let at = match aline.find("FAILED") {
+    Some(j) => aline[j:].to_owned()
+    None => ""
+  }
   "test|" + name + "|" + at
 }
 
@@ -192,17 +204,14 @@ async fn capsule_replay(
     return ("", -1, "", "capsule copy failed")
   }
   ignore(@stager.write_text(join(work, file), src))
-  let r = @exec.run(
-    moon,
-    split_ws(cmd),
-    work,
-    timeout_ms,
-  )
+  let r = @exec.run(moon, split_ws(cmd), work, timeout_ms)
   let mut sig = "ok"
   if stage == "test" && r.rc != 0 {
     sig = test_sig(r.stdout, r.stderr)
-  } else if stage == "build" && r.rc != 0 &&
-    r.stderr.contains("CompileError") && r.stderr.contains("WebAssembly.Module") {
+  } else if stage == "build" &&
+    r.rc != 0 &&
+    r.stderr.contains("CompileError") &&
+    r.stderr.contains("WebAssembly.Module") {
     sig = @cluster.crash_signature("INVALID_WASM", r.rc, r.stderr, r.stdout)
   } else {
     for f in @stager.findings(stage, r) {
@@ -242,7 +251,9 @@ async fn run_signature(
       break
     }
   }
-  if r.timed_out || r.rc == -999 { sig = "timeout" }
+  if r.timed_out || r.rc == -999 {
+    sig = "timeout"
+  }
   (sig, r.rc, r.stderr)
 }
 
@@ -263,6 +274,7 @@ fn is_timeout_only(sig : String) -> Bool {
 }
 
 ///|
+
 ///|
 fn triage_status(
   defect : Bool,
@@ -298,7 +310,9 @@ async fn capture_version(exe : String, args : Array[String]) -> String {
   for _ in 0..<3 {
     let r = @exec.run(exe, args, "/tmp", 10000)
     last = r.stdout.trim().to_owned()
-    if last != "" { return last }
+    if last != "" {
+      return last
+    }
   }
   last
 }
@@ -359,7 +373,10 @@ async fn main {
   let cap_stage = @cluster.json_get_string(cap_text, "stage")
   let cap_moon = @cluster.json_get_string(cap_text, "moon")
   let cap_cmd = @cluster.json_get_string(@stager.read_text(capsule_json), "cmd")
-  let cap_file = @cluster.json_get_string(@stager.read_text(capsule_json), "file")
+  let cap_file = @cluster.json_get_string(
+    @stager.read_text(capsule_json),
+    "file",
+  )
   let baseline_src = @stager.read_text(join(case_dir, "baseline.mbt"))
   let work = "/tmp/mbtfuzz_triage_" + @env.now().to_string()
   // create_dir is not recursive; without this every write_pkg failed and the
@@ -371,11 +388,25 @@ async fn main {
   let kind = @cluster.json_get_string(meta, "kind")
   let meta_stage = @cluster.json_get_string(meta, "stage")
   let cap_stage_ok = if is_capsule { cap_stage == meta_stage } else { true }
-  let schema_ok = (kind == "TEST_FAIL" || kind == "BUILD_FAIL" || kind == "ICE" || kind == "INVALID_WASM") &&
-    (meta_stage == "build" || meta_stage == "test" || meta_stage == "check" ||
-      meta_stage == "syncheck" || meta_stage == "t1" || meta_stage == "t2" ||
-      meta_stage == "t3") && cap_stage_ok
-  let expected_json = @stager.read_text(join(join(case_dir, "original"), "expected.json"))
+  let schema_ok = (
+      kind == "TEST_FAIL" ||
+      kind == "BUILD_FAIL" ||
+      kind == "ICE" ||
+      kind == "INVALID_WASM"
+    ) &&
+    (
+      meta_stage == "build" ||
+      meta_stage == "test" ||
+      meta_stage == "check" ||
+      meta_stage == "syncheck" ||
+      meta_stage == "t1" ||
+      meta_stage == "t2" ||
+      meta_stage == "t3"
+    ) &&
+    cap_stage_ok
+  let expected_json = @stager.read_text(
+    join(join(case_dir, "original"), "expected.json"),
+  )
   let expected_out = @cluster.json_get_string(expected_json, "stdout")
   let expected_err = @cluster.json_get_string(expected_json, "stderr")
   let expected_rc = @cluster.json_get_int(expected_json, "rc")
@@ -389,8 +420,11 @@ async fn main {
   let cur_pin = @corpus.sha1_hex(moon_v + "|" + moonc_v)
   let pin_state = if !is_capsule {
     "ok"
-  } else if saved_pin == "" || saved_moon_v == "" || saved_moonc_v == "" ||
-    moon_v == "" || moonc_v == "" {
+  } else if saved_pin == "" ||
+    saved_moon_v == "" ||
+    saved_moonc_v == "" ||
+    moon_v == "" ||
+    moonc_v == "" {
     "unavailable"
   } else if saved_pin == cur_pin {
     "ok"
@@ -430,7 +464,10 @@ async fn main {
     // Same fingerprint as the candidate AND crash class; three different
     // crashes are not three reproductions of one defect.
     if kind == "TEST_FAIL" {
-      if sig == expected_sig && sig == original && sig != "test||" && rrc == expected_rc {
+      if sig == expected_sig &&
+        sig == original &&
+        sig != "test||" &&
+        rrc == expected_rc {
         exact += 1
         reproducible += 1
       }
@@ -493,8 +530,8 @@ async fn main {
           let r = @exec.run(
             bin,
             [
-              "--dir", d, "--file", "main.mbt", "--stage", stage, "--target",
-              "wasm-gc", "--out", out,
+              "--dir", d, "--file", "main.mbt", "--stage", stage, "--target", "wasm-gc",
+              "--out", out,
             ],
             work,
             600000,
@@ -547,10 +584,11 @@ async fn main {
       Some(_) => true
       None => false
     })
-  if !minimise_supported && (match minimize {
-    Some(_) => true
-    None => false
-  }) {
+  if !minimise_supported &&
+    (match minimize {
+      Some(_) => true
+      None => false
+    }) {
     minimise_note = "not supported for stage " + stage
   }
   let status0 = triage_status(

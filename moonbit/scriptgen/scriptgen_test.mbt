@@ -91,9 +91,7 @@ test "boundary: 15 unique probes, no expected defect on 1.0" {
   assert_eq(failing, 0)
 }
 
-
-
-
+///|
 test "F7 0.10.20 link ICE stderr is classified defect" {
   let r : @exec.RunResult = {
     rc: 1,

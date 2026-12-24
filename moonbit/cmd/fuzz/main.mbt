@@ -934,7 +934,7 @@ async fn trace_submit(
   core_path : String,
   baseline : Bool,
   config_hash : String,
-  lane? : String = "",
+  lane~ : String = "",
 ) -> Bool {
   let task : TraceTask = {
     stage,
@@ -971,8 +971,9 @@ async fn trace_submit(
     // shutdown.
     let wait_start = @env.now()
     q.wait_events += 1
-    while q.tasks.length() >= cfg.trace_queue && !q.stop &&
-      @env.now() < q.deadline {
+    while q.tasks.length() >= cfg.trace_queue &&
+          !q.stop &&
+          @env.now() < q.deadline {
       let waited = @env.now() - wait_start
       if waited >= cfg.trace_wait_ms.to_uint64() {
         break
@@ -984,7 +985,8 @@ async fn trace_submit(
       q.dropped += 1
       q.deferred += 1
       let waited = @env.now() - wait_start
-      if q.stop || @env.now() >= q.deadline ||
+      if q.stop ||
+        @env.now() >= q.deadline ||
         waited >= cfg.trace_wait_ms.to_uint64() {
         q.deferred_timeout += 1
       } else {
@@ -1130,6 +1132,7 @@ fn trace_universe_new() -> TraceUniverse {
 /// only accumulates deltas from non-baseline traces (see `trace_apply`), so
 /// baseline keys for U0 seed the universe without inflating the scheduler
 /// novelty counter.
+
 ///|
 /// Edge novelty in an identity-scoped namespace.  `identity` should contain
 /// the compiler binary hash, the config id and the mode; the raw TB pair is
@@ -1145,7 +1148,8 @@ fn edge_universe_add_scoped(
     // what the old one-namespace map was hiding.
     match cov.edge_raw_owner.get(raw) {
       Some(prev) =>
-        if prev != identity && !cov.edge_collided.contains(raw) &&
+        if prev != identity &&
+          !cov.edge_collided.contains(raw) &&
           cov.edge_collided.length() < EDGE_DIAG_CAP {
           cov.edge_collided.set(raw, ())
           cov.edge_collisions += 1
@@ -1524,7 +1528,14 @@ async fn gdb_stack_hash(replay : CrashReplay) -> String {
     return ""
   }
   let args : Array[String] = [
-    "-q", "-batch", "-ex", "run", "-ex", "bt 8", "--args", replay.cmd,
+    "-q",
+    "-batch",
+    "-ex",
+    "run",
+    "-ex",
+    "bt 8",
+    "--args",
+    replay.cmd,
   ]
   for a in replay.args {
     args.push(a)
@@ -2324,8 +2335,7 @@ async fn trace_worker(
   }
   let deadline = start + cfg.duration_s.to_int64() * 1000L + 300000L
   while @async.now() < deadline {
-    if q.draining &&
-      (q.tasks.length() == 0 || @env.now() >= q.drain_deadline) {
+    if q.draining && (q.tasks.length() == 0 || @env.now() >= q.drain_deadline) {
       q.closed = true
       break
     }
@@ -2342,7 +2352,9 @@ async fn trace_worker(
     }
     // The candidate budget must never cut baseline collection: baseline is
     // the U0 and its cost is separate.
-    if !task.baseline && q.baseline_complete && budget > 0L &&
+    if !task.baseline &&
+      q.baseline_complete &&
+      budget > 0L &&
       q.trace_ms - q.baseline_ms >= budget {
       trace_release(q, task)
       trace_cleanup_core(task)
@@ -2537,7 +2549,11 @@ fn parse_after_int(s : String, marker : String) -> Int32 {
           break
         }
       }
-      if any { n } else { -1 }
+      if any {
+        n
+      } else {
+        -1
+      }
     }
   }
 }
@@ -2568,7 +2584,12 @@ fn failed_assertions(s : String) -> Array[String] {
 /// ordering, backend name) is ignored; only pass/fail counts and failed
 /// assertions are compared.  A backend that runs zero tests is excluded, not
 /// reported as a difference.
-fn backend_diff_class(a : String, b : String, rc_a : Int32, rc_b : Int32) -> String {
+fn backend_diff_class(
+  a : String,
+  b : String,
+  rc_a : Int32,
+  rc_b : Int32,
+) -> String {
   let has_counts = a.contains("Total tests:") && b.contains("Total tests:")
   if has_counts {
     let ta = parse_after_int(a, "Total tests:")
@@ -2604,10 +2625,11 @@ fn backend_diff_class(a : String, b : String, rc_a : Int32, rc_b : Int32) -> Str
   }
   let diff = a + "\n" + b
 
-  for tok in [
-    "Float", "Double", "Int64", "UInt64", "nan", "inf", "undefined",
-    "timing", "GC", "debug", "elapsed", "ms)",
-  ] {
+  for
+    tok in [
+      "Float", "Double", "Int64", "UInt64", "nan", "inf", "undefined", "timing",
+      "GC", "debug", "elapsed", "ms)",
+    ] {
     if diff.contains(tok) {
       return "excluded"
     }
@@ -2616,6 +2638,7 @@ fn backend_diff_class(a : String, b : String, rc_a : Int32, rc_b : Int32) -> Str
 }
 
 ///|
+
 ///|
 fn split_spaces(s : String) -> Array[String] {
   let out : Array[String] = []
@@ -2638,9 +2661,12 @@ fn split_spaces(s : String) -> Array[String] {
 
 ///|
 /// Save a package-lane failure in the same layout triage's capsule mode reads.
+
 ///|
 fn replace_all_text(s : String, from : String, to : String) -> String {
-  if from == "" { return s }
+  if from == "" {
+    return s
+  }
   let b = StringBuilder()
   let mut rest = s
   while true {
@@ -2679,11 +2705,15 @@ fn find_named(dir : String, name : String, prefix : String) -> String {
 }
 
 ///|
+
 ///|
 fn test_assert_mutation(s : String) -> String {
   let needle = "assert_eq(add(2, 2), 4)"
   match s.find(needle) {
-    Some(i) => s[0:i].to_owned() + "assert_eq(add(2, 2), 5)" + s[i + needle.length():].to_owned()
+    Some(i) =>
+      s[0:i].to_owned() +
+      "assert_eq(add(2, 2), 5)" +
+      s[i + needle.length():].to_owned()
     None => s
   }
 }
@@ -2694,7 +2724,9 @@ async fn capture_pin_version(exe : String, args : Array[String]) -> String {
   for _ in 0..<3 {
     let r = @exec.run(exe, args, "/tmp", 10000)
     last = r.stdout.trim().to_owned()
-    if last != "" { return last }
+    if last != "" {
+      return last
+    }
   }
   last
 }
@@ -2723,9 +2755,15 @@ async fn save_pkg_witness(
   err : String,
 ) -> Bool {
   let fd = if kind == "TEST_FAIL" {
-    join(join(join(join(cfg.out, "findings"), "test"), kind), @corpus.dir_slug(sig))
+    join(
+      join(join(join(cfg.out, "findings"), "test"), kind),
+      @corpus.dir_slug(sig),
+    )
   } else {
-    join(join(join(join(cfg.out, "findings"), "build"), kind), @corpus.dir_slug(sig))
+    join(
+      join(join(join(cfg.out, "findings"), "build"), kind),
+      @corpus.dir_slug(sig),
+    )
   }
   if @fs.path_exists(join(fd, "meta.json")) {
     return false
@@ -2763,23 +2801,42 @@ async fn save_pkg_witness(
     @stager.rm_rf(fd)
     return false
   }
-  let pin = "{\"moon\":\"" + @stager.escape(moon) +
-    "\",\"moonc\":\"" + @stager.escape(@stager.tool_path("moonc")) +
-    "\",\"moon_version\":\"" + @stager.escape(moon_ver) +
-    "\",\"moonc_version\":\"" + @stager.escape(moonc_ver) +
-    "\",\"pin_hash\":\"" + @corpus.sha1_hex(moon_ver + "|" + moonc_ver) + "\"}"
-  let envv = "{\"MOON_HOME\":\"" + @stager.escape(@env.get_env_var("MOON_HOME").unwrap_or("")) +
-    "\",\"HOME\":\"" + @stager.escape(@env.get_env_var("HOME").unwrap_or("")) +
-    "\",\"PATH\":\"" + @stager.escape(@env.get_env_var("PATH").unwrap_or("")) + "\"}"
-  let paths = "{\"moon_mod\":\"" + @stager.escape(mod_rel) +
-    "\",\"moon_pkg\":\"" + @stager.escape(pkg_rel) +
-    "\",\"source\":\"" + @stager.escape(file) +
+  let pin = "{\"moon\":\"" +
+    @stager.escape(moon) +
+    "\",\"moonc\":\"" +
+    @stager.escape(@stager.tool_path("moonc")) +
+    "\",\"moon_version\":\"" +
+    @stager.escape(moon_ver) +
+    "\",\"moonc_version\":\"" +
+    @stager.escape(moonc_ver) +
+    "\",\"pin_hash\":\"" +
+    @corpus.sha1_hex(moon_ver + "|" + moonc_ver) +
+    "\"}"
+  let envv = "{\"MOON_HOME\":\"" +
+    @stager.escape(@env.get_env_var("MOON_HOME").unwrap_or("")) +
+    "\",\"HOME\":\"" +
+    @stager.escape(@env.get_env_var("HOME").unwrap_or("")) +
+    "\",\"PATH\":\"" +
+    @stager.escape(@env.get_env_var("PATH").unwrap_or("")) +
+    "\"}"
+  let paths = "{\"moon_mod\":\"" +
+    @stager.escape(mod_rel) +
+    "\",\"moon_pkg\":\"" +
+    @stager.escape(pkg_rel) +
+    "\",\"source\":\"" +
+    @stager.escape(file) +
     "\",\"cwd\":\".\"}"
   let argv_parts = split_spaces(cmd)
-  let argv_json = "[" + argv_parts.map(fn(x) { "\"" + @stager.escape(x) + "\"" }).join(",") + "]"
-  let expected = "{\"rc\":" + rc.to_string() +
-    ",\"stdout\":\"" + @stager.escape(replace_all_text(out, wd, "<pkg>")) +
-    "\",\"stderr\":\"" + @stager.escape(replace_all_text(err, wd, "<pkg>")) + "\"}"
+  let argv_json = "[" +
+    argv_parts.map(fn(x) { "\"" + @stager.escape(x) + "\"" }).join(",") +
+    "]"
+  let expected = "{\"rc\":" +
+    rc.to_string() +
+    ",\"stdout\":\"" +
+    @stager.escape(replace_all_text(out, wd, "<pkg>")) +
+    "\",\"stderr\":\"" +
+    @stager.escape(replace_all_text(err, wd, "<pkg>")) +
+    "\"}"
   // Every required file must exist and be non-empty; otherwise fail closed.
   let files : Array[(String, String)] = [
     (join(orig, "moon.mod"), mod_src),
@@ -2798,20 +2855,33 @@ async fn save_pkg_witness(
       return false
     }
   }
-  let manifest = "{\"moon_mod\":\"" + @corpus.sha1_hex(mod_src) +
-    "\",\"moon_pkg\":\"" + @corpus.sha1_hex(pkg_src) +
-    "\",\"source\":\"" + @corpus.sha1_hex(src) +
-    "\",\"argv\":\"" + @corpus.sha1_hex(argv_json) +
-    "\",\"paths\":\"" + @corpus.sha1_hex(paths) +
-    "\",\"expected\":\"" + @corpus.sha1_hex(expected) +
-    "\",\"pin\":\"" + @corpus.sha1_hex(pin) +
-    "\",\"env\":\"" + @corpus.sha1_hex(envv) + "\"}"
+  let manifest = "{\"moon_mod\":\"" +
+    @corpus.sha1_hex(mod_src) +
+    "\",\"moon_pkg\":\"" +
+    @corpus.sha1_hex(pkg_src) +
+    "\",\"source\":\"" +
+    @corpus.sha1_hex(src) +
+    "\",\"argv\":\"" +
+    @corpus.sha1_hex(argv_json) +
+    "\",\"paths\":\"" +
+    @corpus.sha1_hex(paths) +
+    "\",\"expected\":\"" +
+    @corpus.sha1_hex(expected) +
+    "\",\"pin\":\"" +
+    @corpus.sha1_hex(pin) +
+    "\",\"env\":\"" +
+    @corpus.sha1_hex(envv) +
+    "\"}"
   if !@stager.write_text(join(orig, "manifest.json"), manifest) {
     @stager.rm_rf(fd)
     return false
   }
   let stage = if kind == "TEST_FAIL" { "test" } else { "build" }
-  let real_sig = if kind == "TEST_FAIL" { @cluster.test_signature(out, err) } else { sig }
+  let real_sig = if kind == "TEST_FAIL" {
+    @cluster.test_signature(out, err)
+  } else {
+    sig
+  }
   let capsule = "{\"moon\":\"" +
     @stager.escape(moon) +
     "\",\"cmd\":\"" +
@@ -2822,14 +2892,18 @@ async fn save_pkg_witness(
     @stager.escape(cfg.pkg_run_argv) +
     "\",\"file\":\"" +
     @stager.escape(file) +
-    "\",\"original\":\"original\",\"stage\":\"" + stage + "\",\"target\":\"\",\"signature\":\"" +
+    "\",\"original\":\"original\",\"stage\":\"" +
+    stage +
+    "\",\"target\":\"\",\"signature\":\"" +
     @stager.escape(real_sig) +
     "\"}"
   if !@stager.write_text(join(fd, "capsule.json"), capsule) {
     @stager.rm_rf(fd)
     return false
   }
-  let meta = "{\"stage\":\"" + stage + "\",\"kind\":\"" +
+  let meta = "{\"stage\":\"" +
+    stage +
+    "\",\"kind\":\"" +
     kind +
     "\",\"status\":\"candidate\",\"signature\":\"" +
     @stager.escape(real_sig) +
@@ -2905,7 +2979,9 @@ async fn worker(
         )
         if infra_result(r.stdout, r.stderr) {
           ps.infra_errors += 1
-          eprintln("infra_error: moon failed to spawn or crashed; skipped witness")
+          eprintln(
+            "infra_error: moon failed to spawn or crashed; skipped witness",
+          )
           continue
         }
         if r.rc == 0 && !r.timed_out {
@@ -2954,7 +3030,10 @@ async fn worker(
                 )
               }
               let verdict = backend_diff_class(
-                rr.stdout, rb.stdout, rr.rc, rb.rc,
+                rr.stdout,
+                rb.stdout,
+                rr.rc,
+                rb.rc,
               )
               if verdict == "witness" {
                 ps.backend_witnesses += 1
@@ -2965,7 +3044,9 @@ async fn worker(
                 @corpus.ensure_dir(bd)
                 ignore(@stager.write_text(join(bd, "source.mbt"), src))
                 ignore(@stager.write_text(join(bd, "baseline.mbt"), baseline))
-                ignore(@stager.write_text(join(bd, "argv_a.txt"), cfg.pkg_run_argv))
+                ignore(
+                  @stager.write_text(join(bd, "argv_a.txt"), cfg.pkg_run_argv),
+                )
                 ignore(
                   @stager.write_text(
                     join(bd, "argv_b.txt"),
@@ -2981,11 +3062,7 @@ async fn worker(
                 ignore(
                   @stager.write_text(
                     join(bd, "rc.txt"),
-                    "a=" +
-                    rr.rc.to_string() +
-                    " b=" +
-                    rb.rc.to_string() +
-                    "\n",
+                    "a=" + rr.rc.to_string() + " b=" + rb.rc.to_string() + "\n",
                   ),
                 )
               } else if verdict == "excluded" {
@@ -3014,16 +3091,35 @@ async fn worker(
               // inconclusive rather than promote them.
               let invalid_wasm = rr.stderr.contains("CompileError") &&
                 rr.stderr.contains("WebAssembly.Module")
-              let wkind = if invalid_wasm { "INVALID_WASM" } else { "TEST_FAIL" }
+              let wkind = if invalid_wasm {
+                "INVALID_WASM"
+              } else {
+                "TEST_FAIL"
+              }
               let wsig = if invalid_wasm {
-                @cluster.crash_signature("INVALID_WASM", rr.rc, rr.stderr, rr.stdout)
+                @cluster.crash_signature(
+                  "INVALID_WASM",
+                  rr.rc,
+                  rr.stderr,
+                  rr.stdout,
+                )
               } else {
                 @cluster.test_signature(rr.stdout, rr.stderr)
               }
               ignore(
                 save_pkg_witness(
-                  cfg, moon, wsig, wkind, cfg.pkg_run_argv, src,
-                  baseline, wd, cfg.pkg_file, rr.rc, rr.stdout, rr.stderr,
+                  cfg,
+                  moon,
+                  wsig,
+                  wkind,
+                  cfg.pkg_run_argv,
+                  src,
+                  baseline,
+                  wd,
+                  cfg.pkg_file,
+                  rr.rc,
+                  rr.stdout,
+                  rr.stderr,
                 ),
               )
             }
@@ -3040,9 +3136,19 @@ async fn worker(
           }
           let sig = @cluster.crash_signature(kind, r.rc, r.stderr, r.stdout)
           if save_pkg_witness(
-            cfg, moon, sig, kind, cfg.pkg_argv, src, baseline, wd, cfg.pkg_file,
-            r.rc, r.stdout, r.stderr,
-          ) {
+              cfg,
+              moon,
+              sig,
+              kind,
+              cfg.pkg_argv,
+              src,
+              baseline,
+              wd,
+              cfg.pkg_file,
+              r.rc,
+              r.stdout,
+              r.stderr,
+            ) {
             ps.witnesses += 1
             prog.witnesses += 1
           }
@@ -3109,11 +3215,7 @@ async fn worker(
     let mut deep_expected : Array[String] = []
     let src = if is_deep {
       let prog_deep = @ir.generate(deep_seed, 12)
-      deep_expected = try {
-        @ir.run(prog_deep, 200000)
-      } catch {
-        _ => []
-      }
+      deep_expected = @ir.run(prog_deep, 200000) catch { _ => [] }
       @ir.emit_program(prog_deep)
     } else {
       @mutate.mutate(base, rng, local_pool, cfg.body_only, dict~)
@@ -3183,7 +3285,9 @@ async fn worker(
         max_output_bytes=1048576,
         mem_mb=@stager.MOON_AS_MB,
       )
-      if !rr.timed_out && rr.rc == 0 && deep_expected.length() > 0 &&
+      if !rr.timed_out &&
+        rr.rc == 0 &&
+        deep_expected.length() > 0 &&
         lines_equal(rr.stdout, deep_expected) {
         s.deep_t3_matched += 1
         let h = @corpus.sha1_hex(src)
@@ -3200,13 +3304,12 @@ async fn worker(
         }
         // Keep the candidate before anything can clean it: emitted source,
         // expected/actual, the exact argv and the generator provenance.
-        let ev = join(
-          join(cfg.out, "deep_mismatch"),
-          @corpus.short_hash(src),
-        )
+        let ev = join(join(cfg.out, "deep_mismatch"), @corpus.short_hash(src))
         @corpus.ensure_dir(ev)
         ignore(@stager.write_text(join(ev, "source.mbt"), src))
-        ignore(@stager.write_text(join(ev, "expected.txt"), deep_expected.join("\n")))
+        ignore(
+          @stager.write_text(join(ev, "expected.txt"), deep_expected.join("\n")),
+        )
         ignore(@stager.write_text(join(ev, "actual.txt"), rr.stdout))
         ignore(
           @stager.write_text(
@@ -3502,7 +3605,7 @@ async fn worker(
             "",
             false,
             covctx.config_hash,
-            lane=(if is_deep { "deep" } else { "" }),
+            lane=if is_deep { "deep" } else { "" },
           ),
         )
       }
@@ -3594,7 +3697,8 @@ async fn worker(
         }
         if d.verdict == @oracle.Same {
           s.t3_ok += 1
-          if d.wasm_out.trim().char_length() > 0 && d.js_out.trim().char_length() > 0 {
+          if d.wasm_out.trim().char_length() > 0 &&
+            d.js_out.trim().char_length() > 0 {
             s.same_nonempty += 1
           }
           prog.t3_ok += 1
@@ -3770,7 +3874,7 @@ fn json_int_field(line : String, key : String) -> Int32 {
   let mut any = false
   while j < line.length() {
     match line.get_char(j) {
-      Some(c) => {
+      Some(c) =>
         if c >= '0' && c <= '9' {
           v = v * 10 + (c.to_int() - 48)
           any = true
@@ -3778,11 +3882,14 @@ fn json_int_field(line : String, key : String) -> Int32 {
         } else {
           break
         }
-      }
       None => break
     }
   }
-  if any { v } else { -1 }
+  if any {
+    v
+  } else {
+    -1
+  }
 }
 
 ///|
@@ -3798,26 +3905,63 @@ fn state_file_name(path : String) -> String {
 }
 
 ///|
-fn header_values(schema : String, version : String, epoch : String, cases : String, owners : String, adds : String, ch : String, ph : String, coh : String, last : String) -> String {
-  "{\"schema\":\"" + schema + "\",\"version\":" + version +
-  ",\"epoch\":" + epoch + ",\"cases\":" + cases + ",\"owners\":" + owners +
-  ",\"adds\":" + adds + ",\"config_hash\":\"" + ch +
-  "\",\"pin_hash\":\"" + ph + "\",\"corpus_hash\":\"" + coh +
-  "\",\"last\":\"" + last + "\"}"
+fn header_values(
+  schema : String,
+  version : String,
+  epoch : String,
+  cases : String,
+  owners : String,
+  adds : String,
+  ch : String,
+  ph : String,
+  coh : String,
+  last : String,
+) -> String {
+  "{\"schema\":\"" +
+  schema +
+  "\",\"version\":" +
+  version +
+  ",\"epoch\":" +
+  epoch +
+  ",\"cases\":" +
+  cases +
+  ",\"owners\":" +
+  owners +
+  ",\"adds\":" +
+  adds +
+  ",\"config_hash\":\"" +
+  ch +
+  "\",\"pin_hash\":\"" +
+  ph +
+  "\",\"corpus_hash\":\"" +
+  coh +
+  "\",\"last\":\"" +
+  last +
+  "\"}"
 }
 
+///|
 fn canonical_header(cov : TraceUniverse) -> String {
   header_values(
-    "coverage_state/v3", "2", cov.state_epoch.to_string(),
-    cov.checkpoint_cases.to_string(), cov.checkpoint_owners.to_string(),
-    cov.checkpoint_adds.to_string(), @stager.escape(cov.state_config_hash),
-    @stager.escape(cov.state_pin_hash), @stager.escape(cov.state_corpus_hash),
+    "coverage_state/v3",
+    "2",
+    cov.state_epoch.to_string(),
+    cov.checkpoint_cases.to_string(),
+    cov.checkpoint_owners.to_string(),
+    cov.checkpoint_adds.to_string(),
+    @stager.escape(cov.state_config_hash),
+    @stager.escape(cov.state_pin_hash),
+    @stager.escape(cov.state_corpus_hash),
     @stager.escape(cov.last_input_hash),
   )
 }
 
+///|
 fn state_header_valid(cfg : Config, cov : TraceUniverse, text : String) -> Bool {
-  let nl = match text.find("\n") { Some(i) => i; None => text.length() }
+  let nl = match text.find("\n") {
+    Some(i) => i
+    None => text.length()
+  }
   let first = text[0:nl].to_owned()
   if !first.contains("\"schema\":\"coverage_state/v3\"") ||
     json_int_field(first, "version") != 2 {
@@ -3826,13 +3970,23 @@ fn state_header_valid(cfg : Config, cov : TraceUniverse, text : String) -> Bool 
   let ch = json_str_field(first, "config_hash")
   let ph = json_str_field(first, "pin_hash")
   let coh = json_str_field(first, "corpus_hash")
-  if ch == "" || ph == "" || coh == "" || ch != cov.state_config_hash ||
-    ph != cov.state_pin_hash { return false }
+  if ch == "" ||
+    ph == "" ||
+    coh == "" ||
+    ch != cov.state_config_hash ||
+    ph != cov.state_pin_hash {
+    return false
+  }
   let canon = header_values(
-    "coverage_state/v3", "2", json_int_field(first, "epoch").to_string(),
+    "coverage_state/v3",
+    "2",
+    json_int_field(first, "epoch").to_string(),
     json_int_field(first, "cases").to_string(),
     json_int_field(first, "owners").to_string(),
-    json_int_field(first, "adds").to_string(), ch, ph, coh,
+    json_int_field(first, "adds").to_string(),
+    ch,
+    ph,
+    coh,
     json_str_field(first, "last"),
   )
   let payload_nl = if nl < text.length() { nl + 1 } else { text.length() }
@@ -3843,11 +3997,18 @@ fn state_header_valid(cfg : Config, cov : TraceUniverse, text : String) -> Bool 
 
 ///|
 fn quarantine_state(cfg : Config, text : String, reason : String) -> Unit {
-  let corrupt = cfg.coverage_state + ".corrupt." + reason + "." +
+  let corrupt = cfg.coverage_state +
+    ".corrupt." +
+    reason +
+    "." +
     @env.now().to_string()
   if @stager.write_text(corrupt, text) {
-    @fs.remove_file(cfg.coverage_state) catch { _ => () }
-    @fs.remove_file(cfg.coverage_state + ".sha256") catch { _ => () }
+    @fs.remove_file(cfg.coverage_state) catch {
+      _ => ()
+    }
+    @fs.remove_file(cfg.coverage_state + ".sha256") catch {
+      _ => ()
+    }
     println(
       "[state] quarantine " + cfg.coverage_state + " reclaimed=" + corrupt,
     )
@@ -3873,9 +4034,7 @@ fn try_recover_state(cfg : Config, cov : TraceUniverse) -> String {
     let text = @stager.read_text(path)
     if state_header_valid(cfg, cov, text) {
       if @stager.write_text(cfg.coverage_state, text) {
-        println(
-          "[state] recovered " + cfg.coverage_state + " from " + path,
-        )
+        println("[state] recovered " + cfg.coverage_state + " from " + path)
         return text
       }
     }
@@ -3883,27 +4042,46 @@ fn try_recover_state(cfg : Config, cov : TraceUniverse) -> String {
   ""
 }
 
+///|
 fn state_reject_reason(cov : TraceUniverse, text : String) -> String {
-  let nl = match text.find("\n") { Some(i) => i; None => text.length() }
+  let nl = match text.find("\n") {
+    Some(i) => i
+    None => text.length()
+  }
   let first = text[0:nl].to_owned()
   let ph = json_str_field(first, "pin_hash")
   let coh = json_str_field(first, "corpus_hash")
-  if ph == "" || coh == "" { return "identity" }
+  if ph == "" || coh == "" {
+    return "identity"
+  }
   if !first.contains("\"schema\":\"coverage_state/v3\"") ||
-    json_int_field(first, "version") != 2 { return "header" }
-  if json_str_field(first, "config_hash") != cov.state_config_hash { return "identity" }
-  if ph != cov.state_pin_hash { return "pin" }
+    json_int_field(first, "version") != 2 {
+    return "header"
+  }
+  if json_str_field(first, "config_hash") != cov.state_config_hash {
+    return "identity"
+  }
+  if ph != cov.state_pin_hash {
+    return "pin"
+  }
   let canon = header_values(
-    "coverage_state/v3", "2", json_int_field(first, "epoch").to_string(),
+    "coverage_state/v3",
+    "2",
+    json_int_field(first, "epoch").to_string(),
     json_int_field(first, "cases").to_string(),
     json_int_field(first, "owners").to_string(),
-    json_int_field(first, "adds").to_string(), json_str_field(first, "config_hash"), ph, coh,
+    json_int_field(first, "adds").to_string(),
+    json_str_field(first, "config_hash"),
+    ph,
+    coh,
     json_str_field(first, "last"),
   )
   let payload_nl = if nl < text.length() { nl + 1 } else { text.length() }
   let payload = text[payload_nl:].to_owned()
   let want = json_str_field(first, "checksum")
-  if want == "" || @corpus.sha1_hex(canon + "\n" + payload) != want { return "header" }
+  if want == "" || @corpus.sha1_hex(canon + "\n" + payload) != want {
+    return "header"
+  }
   ""
 }
 
@@ -3913,19 +4091,26 @@ fn state_skip() -> String {
     Some(v) => v == "1"
     None => false
   }
-  if !inject { return "" }
+  if !inject {
+    return ""
+  }
   match @env.get_env_var("FUZZ_STATE_SKIP") {
     Some(v) =>
       if v != "" {
         println("[state] TEST-INJECT skip=" + v)
         v
-      } else { "" }
+      } else {
+        ""
+      }
     None => ""
   }
 }
 
+///|
 fn abs_path(p : String) -> String {
-  if p == "" || p.has_prefix("/") { return p }
+  if p == "" || p.has_prefix("/") {
+    return p
+  }
   let cwd = @env.current_dir().unwrap_or(".")
   cwd + "/" + p
 }
@@ -3963,7 +4148,10 @@ fn load_coverage_state(cfg : Config, cov : TraceUniverse) -> (Int32, Int32) {
       return (0, 0)
     }
   }
-  let head_nl = match text.find("\n") { Some(i) => i; None => text.length() }
+  let head_nl = match text.find("\n") {
+    Some(i) => i
+    None => text.length()
+  }
   let head = text[0:head_nl].to_owned()
   let saved_corpus = json_str_field(head, "corpus_hash")
   if saved_corpus != "" && saved_corpus != cov.state_corpus_hash {
@@ -3972,7 +4160,9 @@ fn load_coverage_state(cfg : Config, cov : TraceUniverse) -> (Int32, Int32) {
       return (0, 0)
     }
     cov.corpus_drift = 1
-    println("[state] corpus-drift " + saved_corpus + " -> " + cov.state_corpus_hash)
+    println(
+      "[state] corpus-drift " + saved_corpus + " -> " + cov.state_corpus_hash,
+    )
   }
   for line in text.split("\n") {
     if line.contains("\"schema\":") {
@@ -3980,12 +4170,25 @@ fn load_coverage_state(cfg : Config, cov : TraceUniverse) -> (Int32, Int32) {
       let c = json_int_field(line.to_owned(), "cases")
       let o = json_int_field(line.to_owned(), "owners")
       let a = json_int_field(line.to_owned(), "adds")
-      if e >= 0 { cov.state_epoch = e + 1 }
-      if a >= 0 { cov.adds_base = a; cov.checkpoint_adds = a }
-      if c >= 0 { cov.case_base = c; cov.checkpoint_cases = c }
-      if o >= 0 { cov.owner_base = o; cov.checkpoint_owners = o }
+      if e >= 0 {
+        cov.state_epoch = e + 1
+      }
+      if a >= 0 {
+        cov.adds_base = a
+        cov.checkpoint_adds = a
+      }
+      if c >= 0 {
+        cov.case_base = c
+        cov.checkpoint_cases = c
+      }
+      if o >= 0 {
+        cov.owner_base = o
+        cov.checkpoint_owners = o
+      }
       let last = json_str_field(line.to_owned(), "last")
-      if last != "" { cov.last_input_hash = last }
+      if last != "" {
+        cov.last_input_hash = last
+      }
     } else if line.contains("\"key\":") {
       let key = json_str_field(line.to_owned(), "key")
       if key != "" {
@@ -4022,7 +4225,11 @@ fn parent_dir(path : String) -> String {
 }
 
 ///|
-async fn save_coverage_state(cfg : Config, cov : TraceUniverse, out : String) -> Bool {
+async fn save_coverage_state(
+  cfg : Config,
+  cov : TraceUniverse,
+  out : String,
+) -> Bool {
   let lines : Array[String] = []
   for k, v in cov.by_key {
     lines.push(
@@ -4043,25 +4250,42 @@ async fn save_coverage_state(cfg : Config, cov : TraceUniverse, out : String) ->
   let canon = canonical_header(cov)
   let checksum = @corpus.sha1_hex(canon + "\n" + payload)
   let header = canon[0:canon.length() - 1].to_owned() +
-    ",\"checksum\":\"" + checksum + "\"}"
+    ",\"checksum\":\"" +
+    checksum +
+    "\"}"
   let body = header + "\n" + payload
-  let target = abs_path(if cfg.coverage_write != "" {
-    cfg.coverage_write
-  } else if cfg.coverage_state != "" {
-    cfg.coverage_state
-  } else {
-    join(out, "coverage_state.jsonl")
-  })
+  let target = abs_path(
+    if cfg.coverage_write != "" {
+      cfg.coverage_write
+    } else if cfg.coverage_state != "" {
+      cfg.coverage_state
+    } else {
+      join(out, "coverage_state.jsonl")
+    },
+  )
   @corpus.ensure_dir(parent_dir(target))
   let tmp = target + ".tmp"
-  @fs.remove_file(tmp) catch { _ => () }
-  let inject = match @env.get_env_var("FUZZ_STATE_TEST_INJECT") { Some(v) => v == "1"; None => false }
+  @fs.remove_file(tmp) catch {
+    _ => ()
+  }
+  let inject = match @env.get_env_var("FUZZ_STATE_TEST_INJECT") {
+    Some(v) => v == "1"
+    None => false
+  }
   let kill_mode = if inject {
     match @env.get_env_var("FUZZ_STATE_KILL") {
-      Some(v) => if v != "" { println("[state] TEST-INJECT kill=" + v); v } else { "" }
+      Some(v) =>
+        if v != "" {
+          println("[state] TEST-INJECT kill=" + v)
+          v
+        } else {
+          ""
+        }
       None => ""
     }
-  } else { "" }
+  } else {
+    ""
+  }
   if kill_mode == "mid_payload" {
     let half = body.length() / 2
     ignore(@stager.write_text(tmp, body[0:half].to_owned()))
@@ -4216,7 +4440,11 @@ async fn monitor(
     if cfg.coverage_state != "" &&
       (prog.it - last_cases >= 100 || @env.now() - last_ck >= 5000UL) {
       cov.checkpoint_cases = cov.case_base + prog.it
-      cov.checkpoint_owners = if feed.feature_owners.length() > cov.owner_base { feed.feature_owners.length() } else { cov.owner_base }
+      cov.checkpoint_owners = if feed.feature_owners.length() > cov.owner_base {
+        feed.feature_owners.length()
+      } else {
+        cov.owner_base
+      }
       cov.checkpoint_adds = cov.adds_base + cov.coverage_adds
       if feed.entries.length() > 0 {
         cov.last_input_hash = feed.entries[feed.entries.length() - 1].hash
@@ -4296,7 +4524,8 @@ async fn monitor(
       ",\"edge_refused\":" +
       cov.edge_refused.to_string() +
       ",\"edge_status\":\"" +
-      edge_status(cov) + "\"" +
+      edge_status(cov) +
+      "\"" +
       ",\"edge_collisions\":" +
       cov.edge_collisions.to_string() +
       ",\"trace_dropped\":" +
@@ -4314,7 +4543,11 @@ async fn monitor(
       ",\"trace_deferred_close\":" +
       q.deferred_close.to_string() +
       ",\"trace_queue_avg_x100\":" +
-      (if q.q_len_samples > 0 { q.q_len_sum * 100L / q.q_len_samples.to_int64() } else { 0L }).to_string() +
+      (if q.q_len_samples > 0 {
+        q.q_len_sum * 100L / q.q_len_samples.to_int64()
+      } else {
+        0L
+      }).to_string() +
       "}"
     @exec.append_line(join(out, "stats.jsonl"), line)
     println("[mb-fuzz progress] \{line}")
@@ -4408,12 +4641,12 @@ fn default_qemu() -> String {
     None => ()
   }
   let candidates = [
-    "/tmp/AFLplusplus/afl-qemu-trace",
-    "/usr/bin/qemu-x86_64-static",
-    "/usr/bin/qemu-x86_64",
+    "/tmp/AFLplusplus/afl-qemu-trace", "/usr/bin/qemu-x86_64-static", "/usr/bin/qemu-x86_64",
   ]
   for c in candidates {
-    if @fs.path_exists(c) { return c }
+    if @fs.path_exists(c) {
+      return c
+    }
   }
   "/tmp/AFLplusplus/afl-qemu-trace"
 }
@@ -4771,11 +5004,17 @@ async fn main {
   let cov = trace_universe_new()
   cov.edge_cap = cfg.edge_cap
   cov.state_config_hash = config_hash
-  let moon_v = @exec.run(@stager.moon_path(), ["--version"], "/tmp", 5000).stdout.trim().to_owned()
-  let moonc_v = @exec.run(@stager.tool_path("moonc"), ["-v"], "/tmp", 5000).stdout.trim().to_owned()
+  let moon_v = @exec.run(@stager.moon_path(), ["--version"], "/tmp", 5000).stdout
+    .trim()
+    .to_owned()
+  let moonc_v = @exec.run(@stager.tool_path("moonc"), ["-v"], "/tmp", 5000).stdout
+    .trim()
+    .to_owned()
   cov.state_pin_hash = @corpus.sha1_hex(moon_v + "|" + moonc_v)
   let seed_hashes : Array[String] = []
-  for txt in seeds { seed_hashes.push(@corpus.sha1_hex(txt)) }
+  for txt in seeds {
+    seed_hashes.push(@corpus.sha1_hex(txt))
+  }
   seed_hashes.sort()
   cov.state_corpus_hash = @corpus.sha1_hex(seed_hashes.join("\n"))
   let (restored_keys, restored_edges) = if cfg.coverage_state != "" {
@@ -4784,9 +5023,15 @@ async fn main {
     (0, 0)
   }
   if cfg.recover_only {
-    println("{\"recovered_cases\":" + cov.checkpoint_cases.to_string() +
-      ",\"recovered_owners\":" + cov.checkpoint_owners.to_string() +
-      ",\"recovered_epoch\":" + cov.state_epoch.to_string() + "}")
+    println(
+      "{\"recovered_cases\":" +
+      cov.checkpoint_cases.to_string() +
+      ",\"recovered_owners\":" +
+      cov.checkpoint_owners.to_string() +
+      ",\"recovered_epoch\":" +
+      cov.state_epoch.to_string() +
+      "}",
+    )
     @env.exit(0)
   }
   // One campaign-wide evidence budget shared by workers and trace paths.
@@ -4984,7 +5229,11 @@ async fn main {
   // Persist coverage for the next epoch: inputs alone are not enough.  A
   // failed write is an infrastructure error, not a silent empty state.
   cov.checkpoint_cases = cov.case_base + total.it
-  cov.checkpoint_owners = if feed.feature_owners.length() > cov.owner_base { feed.feature_owners.length() } else { cov.owner_base }
+  cov.checkpoint_owners = if feed.feature_owners.length() > cov.owner_base {
+    feed.feature_owners.length()
+  } else {
+    cov.owner_base
+  }
   cov.checkpoint_adds = cov.adds_base + cov.coverage_adds
   if feed.entries.length() > 0 {
     cov.last_input_hash = feed.entries[feed.entries.length() - 1].hash
@@ -5147,7 +5396,11 @@ async fn main {
     ",\"trace_deferred_close\":" +
     q.deferred_close.to_string() +
     ",\"trace_queue_avg_x100\":" +
-    (if q.q_len_samples > 0 { q.q_len_sum * 100L / q.q_len_samples.to_int64() } else { 0L }).to_string() +
+    (if q.q_len_samples > 0 {
+      q.q_len_sum * 100L / q.q_len_samples.to_int64()
+    } else {
+      0L
+    }).to_string() +
     ",\"trace_ms\":" +
     q.trace_ms.to_string() +
     ",\"trace_bytes\":" +
@@ -5197,7 +5450,8 @@ async fn main {
     ",\"edge_refused\":" +
     cov.edge_refused.to_string() +
     ",\"edge_status\":\"" +
-    edge_status(cov) + "\"" +
+    edge_status(cov) +
+    "\"" +
     ",\"edge_collisions\":" +
     cov.edge_collisions.to_string() +
     ",\"t1_dry\":" +
@@ -5213,7 +5467,8 @@ async fn main {
     restored_keys.to_string() +
     ",\"restored_edges\":" +
     restored_edges.to_string() +
-    ",\"corpus_drift\":" + cov.corpus_drift.to_string() +
+    ",\"corpus_drift\":" +
+    cov.corpus_drift.to_string() +
     ",\"triage_checked\":" +
     tri_checked.to_string() +
     ",\"triage_confirmed\":" +

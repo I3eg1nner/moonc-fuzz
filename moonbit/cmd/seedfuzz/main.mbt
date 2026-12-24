@@ -57,8 +57,10 @@ struct FmtCheck {
 fn pkg_files(dir : String) -> Array[String] {
   let out : Array[String] = []
   for name in @stager.try_read_dir(dir) {
-    if name.has_suffix(".moon.pkg") || name == "moon.pkg" ||
-      name.has_suffix(".moon.mod") || name == "moon.mod" {
+    if name.has_suffix(".moon.pkg") ||
+      name == "moon.pkg" ||
+      name.has_suffix(".moon.mod") ||
+      name == "moon.mod" {
       out.push(name)
     }
   }
@@ -75,16 +77,17 @@ async fn package_check(
   let target = @stager.join(dir, rel)
   let r = @exec.run(moonc, ["syncheck", target], dir, timeout_ms)
   if r.rc == -11 || r.rc == 139 {
-    return { ok: true, kind: "pkg/sigsegv", detail: r.stderr }
+    return { ok: true, kind: "pkg/sigsegv", detail: r.stderr, }
   }
-  if r.stderr.contains("Assertion failed") || r.stderr.contains("Invalid_argument") ||
+  if r.stderr.contains("Assertion failed") ||
+    r.stderr.contains("Invalid_argument") ||
     r.stderr.contains("Fatal error: exception") {
-    return { ok: true, kind: "pkg/ice", detail: r.stderr }
+    return { ok: true, kind: "pkg/ice", detail: r.stderr, }
   }
   if r.rc == 0 || r.rc == 2 {
-    return { ok: false, kind: "pkg/invalid_or_clean", detail: "" }
+    return { ok: false, kind: "pkg/invalid_or_clean", detail: "", }
   }
-  { ok: false, kind: "pkg/other", detail: "rc=" + r.rc.to_string() }
+  { ok: false, kind: "pkg/other", detail: "rc=" + r.rc.to_string(), }
 }
 
 ///|
@@ -99,13 +102,21 @@ async fn format_check(
   let target = @stager.join(dir, rel)
   let syn = @exec.run(moonc, ["syncheck", target], dir, timeout_ms)
   if syn.rc != 0 {
-    return { ok: false, kind: "invalid", detail: "candidate syncheck rc=" + syn.rc.to_string() }
+    return {
+      ok: false,
+      kind: "invalid",
+      detail: "candidate syncheck rc=" + syn.rc.to_string(),
+    }
   }
   let f1 = @stager.join(dir, "__fmt_f1.mbt")
   let f2 = @stager.join(dir, "__fmt_f2.mbt")
   let fmt = @exec.run(moonfmt, [target, "-o", f1], dir, timeout_ms)
   if fmt.rc != 0 {
-    return { ok: false, kind: "invalid", detail: "moonfmt rc=" + fmt.rc.to_string() }
+    return {
+      ok: false,
+      kind: "invalid",
+      detail: "moonfmt rc=" + fmt.rc.to_string(),
+    }
   }
   let rsyn = @exec.run(moonc, ["syncheck", f1], dir, timeout_ms)
   if rsyn.rc != 0 {
@@ -117,24 +128,40 @@ async fn format_check(
   }
   let fmt2 = @exec.run(moonfmt, [f1, "-o", f2], dir, timeout_ms)
   if fmt2.rc != 0 {
-    return { ok: true, kind: "fmt/idem_fail", detail: "second moonfmt rc=" + fmt2.rc.to_string() }
+    return {
+      ok: true,
+      kind: "fmt/idem_fail",
+      detail: "second moonfmt rc=" + fmt2.rc.to_string(),
+    }
   }
   if @stager.read_text(f1) != @stager.read_text(f2) {
-    return { ok: true, kind: "fmt/not_idempotent", detail: "f1 != f2" }
+    return { ok: true, kind: "fmt/not_idempotent", detail: "f1 != f2", }
   }
-  let ro = @exec.run(moon, ["run", target, "--target", "wasm-gc", "-q"], dir, timeout_ms)
+  let ro = @exec.run(
+    moon,
+    ["run", target, "--target", "wasm-gc", "-q"],
+    dir,
+    timeout_ms,
+  )
   if ro.rc == 0 {
-    let rf = @exec.run(moon, ["run", f1, "--target", "wasm-gc", "-q"], dir, timeout_ms)
+    let rf = @exec.run(
+      moon,
+      ["run", f1, "--target", "wasm-gc", "-q"],
+      dir,
+      timeout_ms,
+    )
     if rf.rc != 0 || rf.stdout != ro.stdout {
       return {
         ok: true,
         kind: "fmt/semantic",
-        detail: "original rc=0; formatted rc=" + rf.rc.to_string() +
-          " stdout_equal=" + (rf.stdout == ro.stdout).to_string(),
+        detail: "original rc=0; formatted rc=" +
+        rf.rc.to_string() +
+        " stdout_equal=" +
+        (rf.stdout == ro.stdout).to_string(),
       }
     }
   }
-  { ok: true, kind: "fmt/clean", detail: "" }
+  { ok: true, kind: "fmt/clean", detail: "", }
 }
 
 ///|
@@ -164,7 +191,13 @@ async fn main {
       start_at = @stager.parse_int(args[i + 1], start_at)
     }
   }
-  if out == "" || (stage != "build" && stage != "test" && stage != "format" && stage != "package") {
+  if out == "" ||
+    (
+      stage != "build" &&
+      stage != "test" &&
+      stage != "format" &&
+      stage != "package"
+    ) {
     usage()
     @env.exit(2)
   }
@@ -251,7 +284,11 @@ async fn main {
     let idx = i % seeds.length()
     i += 1
     let seed = seeds[idx]
-    let files = if stage == "package" { pkg_files(seed) } else { @stager.mbt_files(seed) }
+    let files = if stage == "package" {
+      pkg_files(seed)
+    } else {
+      @stager.mbt_files(seed)
+    }
     if files.length() == 0 {
       ignored += 1
       continue

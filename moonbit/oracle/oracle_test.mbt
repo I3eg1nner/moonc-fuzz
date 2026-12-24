@@ -204,8 +204,7 @@ test "native target mismatch is a skip, not an acceptance diff" {
   assert_true(!@oracle.is_native_target_mismatch(0, detail))
   assert_true(
     !@oracle.is_native_target_mismatch(
-      255,
-      "Error: [4156]\nWarning: Standalone `.mbt` files are deprecated.\n",
+      255, "Error: [4156]\nWarning: Standalone `.mbt` files are deprecated.\n",
     ),
   )
   assert_eq(@oracle.diff_class_name(@oracle.TargetMismatch), "TARGET_MISMATCH")
