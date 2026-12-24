@@ -518,7 +518,7 @@ edge A/B 的 1,960 平台同样**作废**（见 `findings/edge_plateau.md`）。
 
 仓库中保留的第三方材料只有：
 
-- `assets/f6_external/moonldif/` 与 `regressions/pkg_semantic/ldif_30/pkg/`：
+- `regressions/pkg_semantic/ldif_30/pkg/`：
   `WeiR-h/moonldif@0.7.6`，Apache-2.0，保留上游 `LICENSE` 与
   `THIRD_PARTY.md`；
 - `harness/tpl/LICENSE`：模板自带的许可证文本。

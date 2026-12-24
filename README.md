@@ -9,7 +9,7 @@
 
 ## 第一次运行
 
-安装 MoonBit 工具链并确认 `moon` 在 PATH 中。下面这组测试只依赖 MoonBit 和自带的 core，无需下载语料、安装 QEMU 或切换到历史版本。
+按[官方安装说明](https://www.moonbitlang.com/download)安装 MoonBit 工具链并确认 `moon` 在 PATH 中。下面这组测试只依赖 MoonBit 和自带的 core，无需下载语料、安装 QEMU 或切换到历史版本。
 
 ```bash
 git clone https://github.com/I3eg1nner/moonc-fuzz.git
@@ -19,6 +19,19 @@ moon -C regressions/semantics test --target wasm-gc
 ```
 
 看到 `Total tests: 15, passed: 15, failed: 0.` 即表示这组语言回归通过。它覆盖闭包、数组视图、短路求值、泛型分派和错误处理等行为。后续命令均从仓库根目录执行。
+
+## 安装 Mooncakes 模块
+
+在已有 MoonBit 项目中运行 `moon add I3eg1nner/mbtfuzz@0.2.1`。可按[模块示例](moonbit/README.mbt.md)导入 `semantic` 包，验证两个后端输出相同但都不符合预期的情况。
+
+需要完整命令行工具和回归样例时，在克隆的仓库根目录执行以下命令。
+
+```bash
+moon update
+moon -C moonbit check
+moon -C moonbit build
+moon -C moonbit test
+```
 
 ## 选择检查范围
 

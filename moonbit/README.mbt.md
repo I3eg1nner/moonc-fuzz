@@ -1,38 +1,60 @@
-# MoonBit harness
+# moonc-fuzz · MoonBit module
 
-MoonBit implementation of the fuzzing and analysis stack. It drives the same
-`moonc` binary as the Python reference and produces the same coverage/defect
-evidence. The Python implementation is archived on the `python-reference`
-branch; the main branch contains no Python.
+This module provides the MoonBit libraries and command packages for
+[moonc-fuzz](https://github.com/I3eg1nner/moonc-fuzz). Version 0.2.1 includes
+the semantic verdict API and the typed IR, generator and reduction packages.
+Tested with MoonBit CLI 0.1.20261218 and moonc v1.0.0-rc3+59b6157b9.
+Historical coverage figures use moonc v0.10.20+65efd5b93.
 
-Recorded toolchain:
+## Install the library
 
-```
-moon 0.1.20261104 (940aa18 2026-11-04)
-moonc v0.10.20+65efd5b93 (2026-11-05)
-```
-
-## Install
-
-The module is published on mooncakes.io:
+Run this command from a MoonBit module.
 
 ```bash
-moon add I3eg1nner/mbtfuzz
+moon add I3eg1nner/mbtfuzz@0.2.1
 ```
 
-The CLI drivers are meant to run from a clone, because they need a pinned
-`moonc`, the `harness/` fixtures and optional third-party corpora:
+Add this import to your package's `moon.pkg`.
+
+```text
+import {
+  "I3eg1nner/mbtfuzz/semantic",
+}
+```
+
+Place the following test in `verdict_test.mbt` in the same package.
+Run `moon test --target native` from the module root. The test passes when
+the verdict detects two identical outputs that both disagree with the expected value.
+
+```text
+///|
+test "detect a shared wrong result" {
+  let actual = [@semantic.Value("36|15"), @semantic.Value("36|15")]
+  assert_true(
+    @semantic.evaluate(@semantic.Exact("45|15"), actual) is @semantic.ValueMismatch,
+  )
+}
+```
+
+## Run the repository tools
+
+The repository also contains fixtures, launch scripts and Node.js regression
+suites. Use a checkout for these workflows. Some historical tests require
+a specific toolchain, QEMU or optional local data.
 
 ```bash
 git clone https://github.com/I3eg1nner/moonc-fuzz.git
-cd moonc-fuzz/moonbit
-moon check && moon test
+cd moonc-fuzz
+moon update
+moon -C moonbit check
+moon -C moonbit test
 ```
 
 ## Packages
 
 | Package | Role |
 |---|---|
+| `semantic/` | Compare observations with explicit expectations and classify disagreement |
 | `trace/` | `nm -n` symbol table + QEMU `-d exec`; structured `TraceResult` collector |
 | `cov/` | JSON function-set algebra, union/intersection/diff, greedy minimization |
 | `mutate/` | structure-aware mutator, deterministic splitmix64 RNG |
@@ -44,7 +66,7 @@ moon check && moon test
 | `cmd/fuzz` | T1/T2/T3 campaign driver with dynamic corpus and background trace queue |
 | `cmd/bytefuzz` | byte-level fuzzer for invalid UTF-8 |
 | `cmd/diffprobe` | one-program differential probe |
-| `cmd/regress` | 12-case defect regression (F1–F6, P1) |
+| `cmd/regress` | Defect regression (F1–F6, P1) |
 | `cmd/f6matrix` | F6 native-export boundary matrix (8 closure shapes + 2 controls) |
 | `cmd/accept` | migration acceptance gate |
 | `cmd/optdiff` | controlled real-package test differential (link-only / four-cell) |
@@ -60,6 +82,7 @@ moon check && moon test
 ## Commands
 
 ```bash
+REPO_ROOT="$(pwd)"
 cd moonbit
 moon check
 moon test
@@ -82,13 +105,13 @@ moon run cmd/bytefuzz -- \
 # Acceptance: tests, build, regressions, trace parity, oracle.
 # Use an absolute repo root; the command currently resolves child binaries
 # relative to that root.
-moon run cmd/accept -- /data/audit/mbtfuzz
+moon run cmd/accept -- "$REPO_ROOT"
 
 # Controlled link-only optimization differential on a real package test suite.
 # --module and --out must be absolute; the source module is copied to
 # <out>/module so the experiment does not reuse the source tree's build cache.
 moon run cmd/optdiff -- \
-  --module /data/audit/mbtfuzz/seeds \
+  --module "$REPO_ROOT"/seeds \
   --out /tmp/optdiff-argparse \
   --packages moonbitlang/core/argparse \
   --target wasm-gc --repeats 3
@@ -96,7 +119,7 @@ moon run cmd/optdiff -- \
 # Positive control: inject one implementation-level behavior change and verify
 # that the real test assertions catch it.
 moon run cmd/optdiff -- \
-  --module /data/audit/mbtfuzz/seeds \
+  --module "$REPO_ROOT"/seeds \
   --out /tmp/optdiff-fault \
   --packages moonbitlang/core/argparse \
   --fault-check argparse/help_render.mbt 'Usage: ' 'Use: '
@@ -105,7 +128,7 @@ moon run cmd/optdiff -- \
 # rebuild B, compare the same test IDs. This is expected to exit 1 with a
 # non-zero `changed` count; exit 2 means the harness failed to see the change.
 moon run cmd/optdiff -- \
-  --module /data/audit/mbtfuzz/seeds \
+  --module "$REPO_ROOT"/seeds \
   --out /tmp/optdiff-candidate \
   --packages moonbitlang/core/argparse \
   --candidate-check argparse/help_render.mbt 'Usage: ' 'Use: '
@@ -113,14 +136,14 @@ moon run cmd/optdiff -- \
 # Four-cell source-identical optimization localization. One package only;
 # build/link O0/default arms are compared against B0L0.
 moon run cmd/optdiff -- \
-  --module /data/audit/mbtfuzz/seeds \
+  --module "$REPO_ROOT"/seeds \
   --out /tmp/optdiff-four \
   --packages moonbitlang/core/argparse \
   --target wasm-gc --four-cell
 
 # Native four-cell: link-core + cc, O0/default build and link arms.
 moon run cmd/optdiff -- \
-  --module /data/audit/mbtfuzz/seeds \
+  --module "$REPO_ROOT"/seeds \
   --out /tmp/optdiff-four-native \
   --packages moonbitlang/core/argparse \
   --target native --four-cell
@@ -128,14 +151,14 @@ moon run cmd/optdiff -- \
 # Optional native-only LLVM optimization arm: default-link arms get
 # `-llvm-opt N` (0..3) instead of the implicit default.
 moon run cmd/optdiff -- \
-  --module /data/audit/mbtfuzz/seeds \
+  --module "$REPO_ROOT"/seeds \
   --out /tmp/optdiff-four-native-llvm3 \
   --packages moonbitlang/core/argparse \
   --target native --four-cell --llvm-opt 3
 
 # JS four-cell: link-core .js + node --enable-source-maps.
 moon run cmd/optdiff -- \
-  --module /data/audit/mbtfuzz/seeds \
+  --module "$REPO_ROOT"/seeds \
   --out /tmp/optdiff-four-js \
   --packages moonbitlang/core/argparse \
   --target js --four-cell
@@ -144,33 +167,33 @@ moon run cmd/optdiff -- \
 # in the link-default arms; expected link_changed>0, build_changed=0,
 # both_changed>0, candidate=true, exit 1.
 moon run cmd/optdiff -- \
-  --module /data/audit/mbtfuzz/seeds \
+  --module "$REPO_ROOT"/seeds \
   --out /tmp/optdiff-four-control \
   --packages moonbitlang/core/argparse \
   --target wasm-gc \
   --four-cell-control argparse/help_render.mbt 'Usage: ' 'Use: '
 
 # Small typed-IR prototype: interpreter events vs compiled wasm and js.
-moon run cmd/irprobe -- /data/audit/mbtfuzz /tmp/mbtfuzz_irprobe
+moon run cmd/irprobe -- "$REPO_ROOT" /tmp/mbtfuzz_irprobe
 
 # Add 30 deterministic random IR programs in the same subset.
-moon run cmd/irprobe -- /data/audit/mbtfuzz /tmp/mbtfuzz_irprobe \
+moon run cmd/irprobe -- "$REPO_ROOT" /tmp/mbtfuzz_irprobe \
   --random 30 --seed 1
 
 # Reduce each generated program while preserving type validity, successful
 # interpretation and the complete event trace, then recompile/run the reduced
 # program and repeat the wasm/js comparison.
-moon run cmd/irprobe -- /data/audit/mbtfuzz /tmp/mbtfuzz_irprobe \
+moon run cmd/irprobe -- "$REPO_ROOT" /tmp/mbtfuzz_irprobe \
   --random 30 --seed 1 --reduce
 
 # Four-cell IR check: same source, build O0/default × link O0/default; every
 # arm must match the interpreter event stream, not merely the other arms.
-moon run cmd/irprobe -- /data/audit/mbtfuzz /tmp/mbtfuzz_irfour \
+moon run cmd/irprobe -- "$REPO_ROOT" /tmp/mbtfuzz_irfour \
   --four-cell --random 20 --seed 1
 
 # Failure-category reduction control: preserve type validity, interpreter
 # success, the complete event trace, and the four-arm reason vector.
-moon run cmd/irprobe -- /data/audit/mbtfuzz /tmp/mbtfuzz_irreduce \
+moon run cmd/irprobe -- "$REPO_ROOT" /tmp/mbtfuzz_irreduce \
   --four-cell --reduce-failure --inject-arm B0Ld
 ```
 

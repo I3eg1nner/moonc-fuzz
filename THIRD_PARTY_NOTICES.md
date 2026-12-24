@@ -7,11 +7,12 @@
 
 | 路径 | 来源 | 版本/提交 | 许可证 | 是否修改 |
 |---|---|---|---|---|
-| `assets/f6_external/moonldif/` | <https://github.com/WeiR-h/moonldif> | `0.7.6` | Apache-2.0 | 否 |
-| `regressions/pkg_semantic/ldif_30/pkg/` | <https://github.com/WeiR-h/moonldif> | `0.7.6` | Apache-2.0 | 否 |
+| `regressions/pkg_semantic/ldif_30/pkg/` | [Mooncakes 发布包](https://mooncakes.io/docs/WeiR-h/moonldif) | `0.7.6` | Apache-2.0 | 否 |
 
-两份 moonldif 目录都保留了上游 `LICENSE`；`regressions/.../pkg/` 还保留了
-上游的 `THIRD_PARTY.md`。如果后续修改这些文件，必须在本文件记录修改说明。
+该目录的 689 个文件与 `WeiR-h/moonldif@0.7.6` 发布包逐文件一致，包含上游的
+`LICENSE` 和 `THIRD_PARTY.md`。发布包 SHA-256 为
+`4b956828c87ecb7a6186e464d5d3d646cd25867dc00d960aa16e05ac3105a647`。
+`assets/f6_external/moonldif/` 是可选的本地复现路径，不随仓库分发。
 
 `harness/tpl/LICENSE` 是模板自带的 Apache-2.0 许可证文本，不属于本项目新增
 代码。
