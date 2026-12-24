@@ -14,10 +14,10 @@ ci=$(jq -r '.incomplete' "$OUT/c.json"); cre=$(jq -r '.reason' "$OUT/c.json"); c
 bash -c "'$SUP' --json-out '$OUT/d.json' -- /bin/sh -c 'sleep 0.2' >/dev/null 2>&1; echo alive" >"$OUT/d.out" 2>&1; drc=$?
 # f run.sh dryrun limits: two exact groups.
 mkdir -p "$OUT/lim_small" "$OUT/lim_big"
-OUT="$OUT/lim_small" DUR=10 WORKERS=2 SUPERVISOR_DRYRUN=1 "$ROOT/run.sh" hybrid 2 10 mbt >"$OUT/run_limits_s.log" 2>&1; lsrc=$?
-LSLD=$(jq -r '.deadline // 0' "$OUT/lim_small/supervisor.limits" 2>/dev/null); LSMP=$(jq -r '.max_procs // 0' "$OUT/lim_small/supervisor.limits" 2>/dev/null); LSAG=$(jq -r '.agg_rss_mb // 0' "$OUT/lim_small/supervisor.limits" 2>/dev/null)
-OUT="$OUT/lim_big" DUR=600 WORKERS=48 SUPERVISOR_DRYRUN=1 "$ROOT/run.sh" hybrid 48 600 mbt >"$OUT/run_limits_b.log" 2>&1; lbrc=$?
-LBLD=$(jq -r '.deadline // 0' "$OUT/lim_big/supervisor.limits" 2>/dev/null); LBMP=$(jq -r '.max_procs // 0' "$OUT/lim_big/supervisor.limits" 2>/dev/null); LBAG=$(jq -r '.agg_rss_mb // 0' "$OUT/lim_big/supervisor.limits" 2>/dev/null)
+OUT="$OUT/lim_small" DUR=10 WORKERS=2 RUN_ID=limits SUPERVISOR_DRYRUN=1 "$ROOT/run.sh" hybrid 2 10 mbt >"$OUT/run_limits_s.log" 2>&1; lsrc=$?
+LSLD=$(jq -r '.deadline // 0' "$OUT/lim_small/limits/supervisor.limits" 2>/dev/null); LSMP=$(jq -r '.max_procs // 0' "$OUT/lim_small/limits/supervisor.limits" 2>/dev/null); LSAG=$(jq -r '.agg_rss_mb // 0' "$OUT/lim_small/limits/supervisor.limits" 2>/dev/null)
+OUT="$OUT/lim_big" DUR=600 WORKERS=48 RUN_ID=limits SUPERVISOR_DRYRUN=1 "$ROOT/run.sh" hybrid 48 600 mbt >"$OUT/run_limits_b.log" 2>&1; lbrc=$?
+LBLD=$(jq -r '.deadline // 0' "$OUT/lim_big/limits/supervisor.limits" 2>/dev/null); LBMP=$(jq -r '.max_procs // 0' "$OUT/lim_big/limits/supervisor.limits" 2>/dev/null); LBAG=$(jq -r '.agg_rss_mb // 0' "$OUT/lim_big/limits/supervisor.limits" 2>/dev/null)
 # nonzero soak: max_procs=1 must be killed, CSV sup_rc=90/incomplete=1.
 MAX_PROCS=1 WORKERS=1 AGG_RSS_MB=0 "$ROOT/scripts/soak_epochs.sh" "$OUT/soak_bad" 1 2 >"$OUT/soak_bad.log" 2>&1; bsrc=$?
 BSLINE=$(sed -n '2p' "$OUT/soak_bad/epochs.csv" 2>/dev/null)

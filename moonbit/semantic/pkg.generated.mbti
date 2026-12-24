@@ -1,0 +1,42 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "I3eg1nner/mbtfuzz/semantic"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn evaluate(Expectation, Array[Observation]) -> Verdict
+
+// Errors
+
+// Types and methods
+pub(all) enum Expectation {
+  Agreement
+  Exact(String)
+  ExpectTrap
+  Alternatives(Array[String])
+  References(Array[String])
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Observation {
+  Value(String)
+  Trap
+  Incomplete
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Verdict {
+  Verified
+  AgreementOnly
+  ValueMismatch
+  BackendMismatch
+  ReferenceDisagreement
+  Inconclusive
+  SpecUnclear
+}
+
+// Type aliases
+
+// Traits

@@ -47,7 +47,20 @@ async fn main {
   let args = @env.args()
   if args.length() < 2 {
     println("usage: diffprobe <file.mbt> [repo-root] [--native]")
+    println("       diffprobe --templates <repo-root>")
     println("       diffprobe --inject wasm-link-vs-js-build")
+    return
+  }
+  if args[1] == "--templates" {
+    if args.length() != 3 {
+      println("usage: diffprobe --templates <repo-root>")
+      @env.exit(2)
+    }
+    let report = check_templates(args[2])
+    println(ToJson::to_json(report).stringify())
+    if !report.ok {
+      @env.exit(1)
+    }
     return
   }
   if args[1] == "--inject" {

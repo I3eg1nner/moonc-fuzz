@@ -3,6 +3,11 @@ fn compute() -> String {
   let y = 1.0e21
   let z = 1.0e-7
   let w = -0.0
-  "\{x.to_string()}|\{y.to_string()}|\{z.to_string()}|\{w.to_string()}|\{(0.0 / 0.0).to_string()}|\{(1.0 / 0.0).to_string()}"
+  let values : Array[Double] = [x, y, z, w, 0.0 / 0.0, 1.0 / 0.0]
+  let text = values.map(fn(v) { v.to_string() }).join("|")
+  let bits = values.map(fn(v) {
+    if v.is_nan() { "nan" } else { v.reinterpret_as_uint64().to_string(radix=16) }
+  }).join("|")
+  text + "\n" + bits
 }
 fn main { println(compute()) }

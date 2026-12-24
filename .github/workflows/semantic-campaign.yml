@@ -1,0 +1,281 @@
+# Scheduled and manually dispatched semantic probe campaign.
+#
+# Installs the latest MoonBit toolchain with the same installer used by ci.yml,
+# installs Ubuntu packages (unzip/curl and MPFR/GMP development libraries),
+# runs coordinator and suite self-tests, reloads version-controlled expr
+# history into the persistent out/ corpus, and uploads reports plus the
+# persistent corpus even when the campaign fails.
+name: Semantic campaign
+
+on:
+  schedule:
+    - cron: "41 3 * * 0"
+  workflow_dispatch:
+    inputs:
+      suites:
+        description: "Suites: all (includes typed,stdlib,coverage) or comma-separated legacy,numeric,strings,expr,typed,stdlib,coverage (probes aliases legacy)"
+        required: false
+        default: "all"
+        type: string
+      seed:
+        description: "Base seed (uint32); leave empty for daily rotation, or set explicit value to replay"
+        required: false
+        default: ""
+        type: string
+      count:
+        description: "Expr cases per round (positive integer, max 256)"
+        required: false
+        default: "64"
+        type: string
+      depth:
+        description: "Expr generation depth (positive integer, max 6)"
+        required: false
+        default: "4"
+        type: string
+      duration_seconds:
+        description: "Time budget in seconds for continuous expr rounds (0 = one round)"
+        required: false
+        default: "60"
+        type: string
+      targets:
+        description: "Generated suites targets; legacy always uses its fixed four targets (omit it when legacy is selected)"
+        required: false
+        default: "wasm,wasm-gc,js,native"
+        type: string
+      modes:
+        description: "Generated suites modes; legacy always uses debug and release (omit it when legacy is selected)"
+        required: false
+        default: "debug,release"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  semantic-campaign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SEMANTIC_SUITES: ${{ inputs.suites || 'all' }}
+      SEMANTIC_SEED_INPUT: ${{ inputs.seed || '' }}
+      SEMANTIC_COUNT: ${{ inputs.count || '64' }}
+      SEMANTIC_DEPTH: ${{ inputs.depth || '4' }}
+      SEMANTIC_DURATION: ${{ inputs.duration_seconds || '60' }}
+      SEMANTIC_TARGETS: ${{ inputs.targets || 'wasm,wasm-gc,js,native' }}
+      SEMANTIC_MODES: ${{ inputs.modes || 'debug,release' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Restore semantic history cache
+        uses: actions/cache/restore@v4
+        with:
+          path: out/semantic_matrix/history.jsonl
+          key: semantic-campaign-history-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            semantic-campaign-history-
+
+      - name: Install Ubuntu dependencies (MPFR/GMP, unzip, curl)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential unzip curl libmpfr-dev libgmp-dev
+
+      - name: Install MoonBit (latest)
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+
+      - name: Record toolchain
+        run: |
+          mkdir -p out/semantic_campaign-ci
+          node --version | tee out/semantic_campaign-ci/node-version.txt
+          moon version --all | tee out/semantic_campaign-ci/toolchain.txt
+
+      - name: Local semantic_matrix tests (no network)
+        run: node --test scripts/semantic_matrix/*.test.mjs
+
+      - name: Local semantic_workers self-test
+        run: node --test scripts/semantic_workers/*.test.mjs
+
+      - name: Verify workflow YAML/Bash syntax and seed rotation
+        run: node scripts/semantic_matrix/index.mjs local-ci --out out/semantic_matrix-ci/local-ci.json
+
+      - name: Coordinator self-test (stub suites)
+        run: node --test scripts/semantic_campaign.test.mjs
+
+      - name: Run original judge and present suite tests (skip missing)
+        run: |
+          set -euo pipefail
+          node --test regressions/semantic_probes/judge.test.mjs
+          for suite in numeric strings expr typed stdlib coverage; do
+            mapfile -d '' files < <(
+              find "regressions/semantic_probes/$suite" -type f -name '*.test.mjs' -print0 2>/dev/null | sort -z
+            )
+            if [ "${#files[@]}" -eq 0 ]; then
+              echo "skip $suite: no *.test.mjs"
+            else
+              echo "run $suite tests: ${files[*]}"
+              node --test "${files[@]}"
+            fi
+          done
+
+      - name: Reload version-controlled expr history corpus
+        run: |
+          set -euo pipefail
+          mkdir -p out/semantic_probes_corpus
+          if [ -d regressions/semantic_probes/expr/corpus ]; then
+            for entry in regressions/semantic_probes/expr/corpus/*/; do
+              [ -f "$entry/case.json" ] || continue
+              name="$(basename "$entry")"
+              if [ ! -e "out/semantic_probes_corpus/$name" ]; then
+                cp -a "$entry" "out/semantic_probes_corpus/$name"
+              fi
+            done
+          else
+            echo "no version-controlled expr history corpus yet"
+          fi
+
+      - name: Rotate or replay campaign seed
+        run: |
+          set -euo pipefail
+          mkdir -p out/semantic_campaign-ci
+          if [ -n "${SEMANTIC_SEED_INPUT}" ]; then
+            node scripts/semantic_matrix/index.mjs seed \
+              --explicit "$SEMANTIC_SEED_INPUT" \
+              --out out/semantic_campaign-ci/seed.json
+          else
+            node scripts/semantic_matrix/index.mjs seed \
+              --date "$(date -u +%F)" \
+              --attempt "${GITHUB_RUN_ATTEMPT:-1}" \
+              --out out/semantic_campaign-ci/seed.json
+          fi
+          seed="$(node -e "console.log(JSON.parse(require('fs').readFileSync('out/semantic_campaign-ci/seed.json','utf8')).seed)")"
+          echo "SEMANTIC_SEED=$seed" >> "$GITHUB_ENV"
+          echo "campaign seed=$seed (recorded in out/semantic_campaign-ci/seed.json)" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Run semantic campaign
+        run: |
+          set -euo pipefail
+          mkdir -p out/semantic_campaign-ci
+          args=(
+            --suite "$SEMANTIC_SUITES"
+            --seed "$SEMANTIC_SEED"
+            --count "$SEMANTIC_COUNT"
+            --depth "$SEMANTIC_DEPTH"
+            --duration "$SEMANTIC_DURATION"
+            --targets "$SEMANTIC_TARGETS"
+            --modes "$SEMANTIC_MODES"
+            --out out/semantic_campaign
+          )
+          set +e
+          node scripts/semantic_campaign.mjs "${args[@]}"
+          rc=$?
+          set -e
+          latest="$(find out/semantic_campaign -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -n 1 || true)"
+          if [ -n "$latest" ]; then
+            printf '%s\n' "$latest" > out/semantic_campaign-ci/latest-report-dir.txt
+            printf 'report_dir=%s\n' "$latest" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "semantic campaign exit code: $rc"
+          exit "$rc"
+
+      - name: Verify numeric references used SoftFloat and libmpfr
+        if: always()
+        run: |
+          set -euo pipefail
+          python3 - <<'PY2'
+          import json
+          import os
+          import pathlib
+          import sys
+
+          suites = [
+              item.strip().lower()
+              for item in os.environ.get('SEMANTIC_SUITES', 'all').split(',')
+              if item.strip()
+          ]
+          if 'all' not in suites and 'numeric' not in suites:
+              print('numeric suite not selected; skip reference validation')
+              raise SystemExit(0)
+
+          pointer = pathlib.Path('out/semantic_campaign-ci/latest-report-dir.txt')
+          if not pointer.is_file():
+              print('missing latest report directory pointer', file=sys.stderr)
+              raise SystemExit(1)
+          run_dir = pathlib.Path(pointer.read_text(encoding='utf-8').strip())
+          round_file = run_dir / 'suites' / 'numeric' / 'round-000.json'
+          if not round_file.is_file():
+              print(f'missing numeric round report: {round_file}', file=sys.stderr)
+              raise SystemExit(1)
+          document = json.loads(round_file.read_text(encoding='utf-8'))
+          result = document.get('result') or {}
+          references = result.get('references') or {}
+          softfloat = references.get('softfloat') or {}
+          mpfr = references.get('mpfr') or {}
+          disagreements = references.get('referenceDisagreements')
+          summary_disagreements = result.get('referenceDisagreements', [])
+          problems = []
+          if softfloat.get('available') is not True:
+              problems.append(
+                  f"softfloat.available={softfloat.get('available')!r} reason={softfloat.get('reason')!r}"
+              )
+          if mpfr.get('providerUsed') != 'libmpfr':
+              problems.append(
+                  f"mpfr.providerUsed={mpfr.get('providerUsed')!r} fallbackReason={mpfr.get('fallbackReason')!r}"
+              )
+          if not isinstance(disagreements, list) or disagreements:
+              problems.append(f'references.referenceDisagreements={disagreements!r}')
+          if not isinstance(summary_disagreements, list) or summary_disagreements:
+              problems.append(f'referenceDisagreements={summary_disagreements!r}')
+          print(
+              f"numeric references: softfloat={softfloat.get('available')} "
+              f"mpfr={mpfr.get('providerUsed')} "
+              f"disagreements={len(disagreements) if isinstance(disagreements, list) else 'invalid'}"
+          )
+          if problems:
+              print(
+                  'numeric reference validation failed: ' + '; '.join(problems),
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          PY2
+
+      - name: Record campaign history and historical trend
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p out/semantic_matrix
+          report="$(find out/semantic_campaign -mindepth 2 -maxdepth 2 -name report.json 2>/dev/null | sort | tail -n 1 || true)"
+          if [ -n "$report" ]; then
+            node scripts/semantic_matrix/index.mjs record-campaign \
+              --report "$report" \
+              --toolchain-version "$(moon version --all | head -n 1)" \
+              --history out/semantic_matrix/history.jsonl \
+              --out out/semantic_matrix/trend
+          else
+            echo "no campaign report to record" >&2
+          fi
+
+      - name: Save semantic history cache
+        if: always() && hashFiles('out/semantic_matrix/history.jsonl') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: out/semantic_matrix/history.jsonl
+          key: semantic-campaign-history-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Upload semantic campaign reports and corpus
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: semantic-campaign-${{ github.run_id }}
+          path: |
+            out/semantic_campaign/
+            out/semantic_campaign-ci/
+            out/semantic_probes_corpus/
+            out/semantic_matrix/
+          if-no-files-found: warn
+          retention-days: 30

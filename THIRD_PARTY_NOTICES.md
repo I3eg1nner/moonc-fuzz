@@ -46,6 +46,20 @@
 为准。若验收方仍要求移除这些作者自撰文本，可以删除整个 `issues/0*.md` 集合，
 不影响 `poc/`、`oracle_cases/` 和 `findings/` 中的本地复现。
 
+### 2.4 数值回归的外部运行依赖与 C 适配层
+
+`regressions/semantic_probes/numeric/softfloat_helper.c` 与
+`regressions/semantic_probes/numeric/mpfr_helper.c` 是本项目自行编写的原创 C
+适配层，使用本项目 Apache-2.0 许可证（见 `LICENSE`），不是上游第三方源码。
+它们只在本地运行时调用外部参考库；本仓库不包含、也不分发下列依赖的源码、
+头文件、归档、共享库或编译产物：
+
+| 依赖 | 来源 | 许可证 | 仓库边界 |
+|---|---|---|---|
+| Berkeley SoftFloat 3e | 固定 Release 3e：GitHub 仓库 <https://github.com/ucb-bar/berkeley-softfloat-3> 的提交 `f74b1e48110ac3a27dd49b787d164e55e42d81d1`，或官方归档 <https://www.jhauser.us/arithmetic/SoftFloat-3e.zip>（说明见 <https://www.jhauser.us/arithmetic/SoftFloat.html>） | BSD 3-Clause 样式许可（U.C. Berkeley），许可证文本：[COPYING.txt](https://github.com/ucb-bar/berkeley-softfloat-3/blob/f74b1e48110ac3a27dd49b787d164e55e42d81d1/COPYING.txt) | `softfloat.mjs` 按固定 SHA-256 下载并校验到用户私有缓存（或显式 `options.softfloatCache` / `MBTFUZZ_SOFTFLOAT_CACHE` 目录），在缓存中编译适配层与临时执行文件；不写入仓库，不随仓库分发源码、归档或二进制。 |
+| GNU MPFR | <https://www.mpfr.org/> | LGPL-3.0-or-later，许可证文本：<https://www.gnu.org/licenses/lgpl-3.0.html> | `mpfr.mjs` 仅在本次运行的临时目录编译适配层并链接本机系统 `libmpfr`，临时目录及产物在运行结束时清理；不随仓库分发 MPFR 源码、库或二进制。 |
+| GNU GMP | <https://gmplib.org/> | LGPL-3.0-or-later 或 GPL-2.0-or-later（双许可，由使用者选择），许可证文本：<https://www.gnu.org/licenses/lgpl.html>、<https://www.gnu.org/licenses/gpl-2.0.html> | 作为系统 `libmpfr` 的依赖由本机提供并链接；不下载、不打包、不随仓库分发 GMP 源码、库或二进制。 |
+
 ## 3. 本项目自己生成的材料
 
 - `seeds_min.tar.gz`：本项目编写的 25 个模板和词典，不是从上游复制的语料；

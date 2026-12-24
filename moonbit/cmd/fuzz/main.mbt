@@ -154,6 +154,7 @@ struct Stats {
   mut t2 : Int32
   mut t2_ok : Int32
   mut t3_ok : Int32
+  mut same_nonempty : Int32
   mut t3_diff : Int32
   mut t3_runtime : Int32
   mut t3_inconclusive : Int32
@@ -218,6 +219,7 @@ fn stats_new() -> Stats {
     t2: 0,
     t2_ok: 0,
     t3_ok: 0,
+    same_nonempty: 0,
     t3_diff: 0,
     t3_runtime: 0,
     t3_inconclusive: 0,
@@ -3592,6 +3594,9 @@ async fn worker(
         }
         if d.verdict == @oracle.Same {
           s.t3_ok += 1
+          if d.wasm_out.trim().char_length() > 0 && d.js_out.trim().char_length() > 0 {
+            s.same_nonempty += 1
+          }
           prog.t3_ok += 1
         } else if d.verdict == @oracle.RuntimeDiff {
           s.t3_runtime += 1
@@ -4704,8 +4709,8 @@ async fn main {
   }
   let seeds = @corpus.load_texts(roots, suffixes_of(cfg.mode), 12000, 2000)
   if seeds.length() == 0 {
-    println("no seeds under \{cfg.root}")
-    return
+    println("no usable seeds under " + roots.join(", "))
+    @env.exit(2)
   }
   let dict_text = @fs.read_file_to_string(
     join(cfg.root, "harness/moonbit.dict"),
@@ -4826,7 +4831,7 @@ async fn main {
       }
     }
   }
-  let plan = "{\"run_id\":\"" +
+  let plan = "{\"schema_version\":1,\"run_id\":\"" +
     @corpus.json_escape(run_id) +
     "\",\"campaign\":\"" +
     @corpus.json_escape(cfg.campaign) +
@@ -4885,7 +4890,10 @@ async fn main {
     ",\"dict\":" +
     dict.length().to_string() +
     "}"
-  ignore(write(join(out, "manifest.json"), plan))
+  if !write(join(out, "manifest.json"), plan) {
+    println("failed to write \{out}/manifest.json")
+    @env.exit(2)
+  }
   println("[mb-fuzz plan] \{plan}")
   let prog = progress_new()
   let tasks : Array[async () -> Stats] = []
@@ -4908,6 +4916,7 @@ async fn main {
     total.t2 += r.t2
     total.t2_ok += r.t2_ok
     total.t3_ok += r.t3_ok
+    total.same_nonempty += r.same_nonempty
     total.deep_t3_attempts += r.deep_t3_attempts
     total.deep_t3_matched += r.deep_t3_matched
     total.deep_t3_distinct += r.deep_t3_distinct
@@ -5008,7 +5017,7 @@ async fn main {
     (0, 0, 0, 0, 0)
   }
   let rss_now = rss_mb()
-  let summary = "{\"run_id\":\"" +
+  let summary = "{\"schema_version\":1,\"run_id\":\"" +
     @corpus.json_escape(run_id) +
     "\",\"it\":" +
     total.it.to_string() +
@@ -5020,6 +5029,10 @@ async fn main {
     total.t2_ok.to_string() +
     ",\"t3_ok\":" +
     total.t3_ok.to_string() +
+    ",\"same_nonempty\":" +
+    total.same_nonempty.to_string() +
+    ",\"same_without_nonempty_pair\":" +
+    (total.t3_ok - total.same_nonempty).to_string() +
     ",\"deep_t3_attempts\":" +
     total.deep_t3_attempts.to_string() +
     ",\"deep_t3_matched\":" +
@@ -5260,6 +5273,9 @@ async fn main {
     ",\"trace_failures_skipped\":" +
     q.failure_skipped.to_string() +
     "}"
-  ignore(write(join(out, "summary.json"), summary))
+  if !write(join(out, "summary.json"), summary) {
+    println("failed to write \{out}/summary.json")
+    @env.exit(2)
+  }
   println("[mb-fuzz done] \{summary}")
 }

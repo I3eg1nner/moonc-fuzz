@@ -108,6 +108,9 @@ jobs:
             --coverage-cap 100 --persist-cap 200 --parent-cap 200 \
             --edge-cap 20000 --qemu "$QEMU" | tee out/soak.log
 
+      - name: Check run accounting
+        run: ./scripts/audit_run.sh out/soak/*/
+
       - name: Assert baseline and trace coverage
         run: |
           set -euo pipefail

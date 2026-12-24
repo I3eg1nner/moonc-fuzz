@@ -243,8 +243,16 @@ pub fn link_args(
   args.push(pkg)
   args.push("-o")
   args.push(out_path)
-  args.push("-pkg-config-path")
-  args.push(pkg_config)
+  // The fixture package only declares an executable. RC2 removed
+  // -pkg-config-path, while both RC1 and RC2 accept an explicit package type.
+  if pkg_config.has_suffix("/harness/moon.pkg") ||
+    pkg_config == "harness/moon.pkg" {
+    args.push("-pkg-type")
+    args.push("executable")
+  } else {
+    args.push("-pkg-config-path")
+    args.push(pkg_config)
+  }
   args.push("-pkg-sources")
   args.push(pkg + ":.")
   args.push("-pkg-sources")

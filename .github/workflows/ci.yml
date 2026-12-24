@@ -1,4 +1,4 @@
-# Two jobs, two questions.
+# Build compatibility, semantic regression tests and optional pinned evidence.
 #
 # `latest-canary` installs whatever upstream serves and asks "does the harness
 # still build on the newest toolchain?" - it is the forward-compat tripwire.
@@ -35,6 +35,21 @@ jobs:
       - name: Show toolchain
         run: moon version --all
 
+      - name: Run standalone language regressions
+        run: ./scripts/test_semantics.sh
+
+      - name: Check exact rounding references and numeric conversions
+        run: |
+          node --test regressions/float_literal_rounding/reference.test.mjs
+          node scripts/test_rounding.mjs > rounding.json
+
+      - name: Save numeric observations
+        if: always() && hashFiles('rounding.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: rounding-${{ github.job }}
+          path: rounding.json
+
       - name: Verify the interpreter binary is present
         run: moonc -v
 
@@ -53,6 +68,9 @@ jobs:
         working-directory: moonbit
         run: moon test
 
+      - name: Check fixed template values on latest
+        run: ./moonbit/_build/native/debug/build/cmd/diffprobe/diffprobe.exe --templates "$GITHUB_WORKSPACE"
+
       - name: Format (advisory)
         # Style drift across toolchain versions is expected, and the formatter
         # has known bugs (F13).  Never block on formatting.
@@ -60,8 +78,33 @@ jobs:
         working-directory: moonbit
         run: moon fmt --check
 
+      - name: Launcher and report consistency
+        run: ./scripts/reliability_test.sh
+
       - name: Minimal example
         run: ./examples/trace2funcs.sh
+
+  semantic-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Install MoonBit and reference dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential unzip curl libmpfr-dev libgmp-dev
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Test semantic probes and orchestration on a clean checkout
+        run: |
+          moon version --all
+          node --test scripts/semantic_campaign.test.mjs scripts/semantic_workers/*.test.mjs \
+            scripts/semantic_matrix/*.test.mjs regressions/semantic_probes/{judge.test.mjs,*/*.test.mjs}
+          ./run.sh semantic-matrix local-ci --out out/semantic_matrix-ci/local-ci.json
 
   pinned-evidence:
     # Opt-in: no archive is distributed by this repository.  Configure the
@@ -94,6 +137,21 @@ jobs:
 
       - name: Show toolchain
         run: moon version --all
+
+      - name: Run standalone language regressions
+        run: ./scripts/test_semantics.sh
+
+      - name: Check exact rounding references and numeric conversions
+        run: |
+          node --test regressions/float_literal_rounding/reference.test.mjs
+          node scripts/test_rounding.mjs > rounding.json
+
+      - name: Save numeric observations
+        if: always() && hashFiles('rounding.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: rounding-${{ github.job }}
+          path: rounding.json
 
       - name: Build (pinned)
         working-directory: moonbit

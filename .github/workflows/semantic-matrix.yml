@@ -1,0 +1,215 @@
+# Scheduled/manual semantic probe version matrix.
+#
+# Uses only local commands; no npm dependencies or remote publishing.
+# Toolchains are installed in isolated MOON_HOME directories with role-scoped
+# PATH verification. Scheduled runs validate stable and nightly by default;
+# latest/nightly use the official installer only when selected; historical
+# requires a concrete historical_version input or is explicitly inconclusive.
+# #1416 runs all 8 target/mode configurations for both main and control;
+# partial fixes and #1413 spec-unclear differences are never reported as fully
+# fixed or confirmed bugs. Missing roles, fixtures, or failed controls are
+# inconclusive and cannot report a passing matrix.
+name: Semantic version matrix
+
+on:
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+    inputs:
+      roles:
+        description: "Roles: comma-separated historical,stable,latest,nightly"
+        required: false
+        default: "stable,nightly"
+        type: string
+      stable_version:
+        description: "Official installer version/channel for stable (default latest)"
+        required: false
+        default: "latest"
+        type: string
+      latest_version:
+        description: "Official installer version/channel for latest"
+        required: false
+        default: "latest"
+        type: string
+      nightly_version:
+        description: "Official installer version/channel for nightly"
+        required: false
+        default: "nightly"
+        type: string
+      historical_version:
+        description: "Concrete version for historical (empty = explicitly inconclusive)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  semantic-matrix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      MATRIX_ROLES: ${{ inputs.roles || 'stable,nightly' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Restore semantic matrix history cache
+        uses: actions/cache/restore@v4
+        with:
+          path: out/semantic_matrix/history.jsonl
+          key: semantic-matrix-history-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            semantic-matrix-history-
+
+      - name: Install Ubuntu dependencies (MPFR/GMP, unzip, curl)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential unzip curl libmpfr-dev libgmp-dev
+
+      - name: Local semantic_matrix tests (no network)
+        run: node --test scripts/semantic_matrix/*.test.mjs
+
+      - name: Local semantic_workers self-test
+        run: node --test scripts/semantic_workers/*.test.mjs
+
+      - name: Verify workflow YAML/Bash syntax and seed rotation
+        run: node scripts/semantic_matrix/index.mjs local-ci --out out/semantic_matrix-ci/local-ci.json
+
+      - name: Install required MoonBit toolchains (isolated MOON_HOME and PATH)
+        env:
+          STABLE_VERSION: ${{ inputs.stable_version || 'latest' }}
+          LATEST_VERSION: ${{ inputs.latest_version || 'latest' }}
+          NIGHTLY_VERSION: ${{ inputs.nightly_version || 'nightly' }}
+          HISTORICAL_VERSION: ${{ inputs.historical_version || '' }}
+        run: |
+          set -euo pipefail
+          mkdir -p out/semantic_matrix-ci/toolchains "$RUNNER_TEMP/moon-install"
+          installer="$RUNNER_TEMP/moon-install/unix.sh"
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh -o "$installer"
+          export_root="$RUNNER_TEMP/moon-homes"
+          mkdir -p "$export_root"
+          has_role() {
+            case ",${MATRIX_ROLES}," in
+              *",$1,"*) return 0 ;;
+              *) return 1 ;;
+            esac
+          }
+          install_role() {
+            role="$1"
+            version="$2"
+            dest="$export_root/$role"
+            rm -rf "$dest"
+            mkdir -p "$dest"
+            MOON_HOME="$dest" bash "$installer" "$version"
+            test -x "$dest/bin/moon"
+            test -f "$dest/lib/core/moon.mod"
+            {
+              export MOON_HOME="$dest"
+              export PATH="$dest/bin:$PATH"
+              moon version --all
+            } | tee "out/semantic_matrix-ci/toolchains/$role.txt"
+            upper_role="$(printf '%s' "$role" | tr '[:lower:]' '[:upper:]')"
+            printf 'SEMANTIC_MATRIX_%s_HOME=%s\n' "$upper_role" "$dest" >> "$GITHUB_ENV"
+            printf 'SEMANTIC_MATRIX_%s_HOME=%s\n' "$upper_role" "$dest" \
+              >> out/semantic_matrix-ci/toolchains/manifest.env
+          }
+          if has_role stable; then install_role stable "$STABLE_VERSION"; fi
+          if has_role latest; then install_role latest "$LATEST_VERSION"; fi
+          if has_role nightly; then install_role nightly "$NIGHTLY_VERSION"; fi
+          if has_role historical; then
+            if [ -n "$HISTORICAL_VERSION" ]; then
+              install_role historical "$HISTORICAL_VERSION"
+            else
+              missing="$export_root/historical"
+              rm -rf "$missing"
+              mkdir -p "$missing"
+              printf 'SEMANTIC_MATRIX_HISTORICAL_HOME=%s\n' "$missing" >> "$GITHUB_ENV"
+              echo "historical requested without historical_version; marked unavailable/inconclusive" \
+                | tee "out/semantic_matrix-ci/toolchains/historical.txt"
+              printf 'historical requested without historical_version: unavailable/inconclusive\n' \
+                >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+
+      - name: Record runner runtime and installed versions
+        run: |
+          set -euo pipefail
+          mkdir -p out/semantic_matrix-ci/toolchains
+          node --version | tee out/semantic_matrix-ci/node-version.txt
+          touch out/semantic_matrix-ci/toolchains/manifest.env
+          find out/semantic_matrix-ci/toolchains -maxdepth 1 -type f -name '*.txt' -print -exec cat {} \;
+
+      - name: Coordinator self-test
+        run: node --test scripts/semantic_campaign.test.mjs
+
+      - name: Run judge and present suite tests (skip missing)
+        run: |
+          set -euo pipefail
+          node --test regressions/semantic_probes/judge.test.mjs
+          for suite in numeric strings expr typed stdlib coverage; do
+            mapfile -d '' files < <(
+              find "regressions/semantic_probes/$suite" -type f -name '*.test.mjs' -print0 2>/dev/null | sort -z
+            )
+            if [ "${#files[@]}" -eq 0 ]; then
+              echo "skip $suite: no *.test.mjs"
+            else
+              echo "run $suite tests: ${files[*]}"
+              node --test "${files[@]}"
+            fi
+          done
+
+      - name: Run #1416 triage 8-config/control tests (skip missing)
+        run: |
+          set -euo pipefail
+          if [ -f regressions/semantic_probes/triage/triage.test.mjs ]; then
+            node --test regressions/semantic_probes/triage/triage.test.mjs
+          else
+            echo "skip triage tests: missing triage.test.mjs"
+          fi
+
+      - name: Run semantic version matrix
+        run: |
+          set -euo pipefail
+          mkdir -p out/semantic_matrix-ci out/semantic_matrix
+          set +e
+          node scripts/semantic_matrix/index.mjs run \
+            --roles "$MATRIX_ROLES" \
+            --out out/semantic_matrix \
+            --history out/semantic_matrix/history.jsonl \
+            > out/semantic_matrix-ci/report.json
+          rc=$?
+          set -e
+          latest="$(find out/semantic_matrix -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -n 1 || true)"
+          if [ -n "$latest" ]; then
+            printf '%s\n' "$latest" > out/semantic_matrix-ci/latest-report-dir.txt
+            printf 'matrix_report_dir=%s\n' "$latest" >> "$GITHUB_STEP_SUMMARY"
+            if [ -f "$latest/trend.md" ]; then
+              sed -n '1,40p' "$latest/trend.md" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+          echo "semantic matrix exit code: $rc"
+          exit "$rc"
+
+      - name: Save semantic matrix history cache
+        if: always() && hashFiles('out/semantic_matrix/history.jsonl') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: out/semantic_matrix/history.jsonl
+          key: semantic-matrix-history-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Upload semantic matrix reports and history
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: semantic-matrix-${{ github.run_id }}
+          path: |
+            out/semantic_matrix/
+            out/semantic_matrix-ci/
+          if-no-files-found: warn
+          retention-days: 30

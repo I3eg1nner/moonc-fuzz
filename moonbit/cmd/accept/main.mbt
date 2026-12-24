@@ -988,40 +988,19 @@ async fn main {
   } else { skipped.push("cov_union") }
 
 
-  // 5. Differential oracle on all runnable templates: each must reach run on
-  // both backends and agree.  Agreement is necessary, not sufficient.
-  let templates = @corpus.collect_files(
-    join(root, "templates"),
-    [".mbt"],
-    100000,
-    0,
+  // 5. Fixed template suite checks expected values as well as agreement.
+  let suite = @exec.run(
+    join(bin, "cmd/diffprobe/diffprobe.exe"),
+    ["--templates", root],
+    root,
+    240000,
   )
-  let mut diff_ok = true
-  let mut diff_n = 0
-  let diff_detail = StringBuilder()
-  for f in templates {
-    let r = @exec.run(
-      join(bin, "cmd/diffprobe/diffprobe.exe"),
-      [f, root],
-      root,
-      60000,
-    )
-    diff_n += 1
-    let t = r.stdout
-    let ok = r.rc == 0 &&
-      t.contains("same=true") &&
-      t.contains("wasm stage=run kind=OK") &&
-      t.contains("js   stage=run kind=OK")
-    if !ok {
-      diff_ok = false
-      diff_detail.write_string(basename(f) + ": " + t + "\\n")
-    }
-  }
   results.push(
     check(
       "oracle_templates",
-      diff_ok && diff_n > 0,
-      "n=" + diff_n.to_string() + " " + diff_detail.to_string(),
+      suite.rc == 0 && !suite.timed_out && !suite.stdout_truncated &&
+        template_report_ok(suite.stdout),
+      suite.stdout.trim().to_owned() + suite.stderr.trim().to_owned(),
     ),
   )
 
@@ -1085,9 +1064,16 @@ fn count_occur(hay : String, needle : String) -> Int32 {
 }
 
 ///|
-fn basename(path : String) -> String {
-  match path.rev_find("/") {
-    Some(i) => path[i + 1:].to_owned()
-    None => path
+fn template_report_ok(text : String) -> Bool {
+  let report = @json.parse(text, reject_duplicate_keys=true) catch {
+    _ => return false
   }
+  guard report is Object(obj) else { return false }
+  guard obj.get("verified") is Some(Number(n, ..)) else { return false }
+  n >= 25.0 &&
+  n <= 2147483647.0 &&
+  n.to_int().to_double() == n &&
+  obj.get("agreement_only") is Some(Number(0.0, ..)) &&
+  obj.get("ok") is Some(True) &&
+  obj.get("failures") is Some(Array([]))
 }
