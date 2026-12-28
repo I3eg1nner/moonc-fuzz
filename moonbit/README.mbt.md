@@ -1,8 +1,10 @@
 # moonc-fuzz · MoonBit module
 
 This module provides the MoonBit libraries and command packages for
-[moonc-fuzz](https://github.com/I3eg1nner/moonc-fuzz). Version 0.2.1 includes
-the semantic verdict API and the typed IR, generator and reduction packages.
+[moonc-fuzz](https://github.com/I3eg1nner/moonc-fuzz). Version 0.2.2 adds the
+optimization-level differential helpers in `oracle` (`artifact_suffix`,
+`build_package_opt`, `link_args_opt`, `diff_opt_levels`) to the semantic
+verdict API and the typed IR, generator and reduction packages of 0.2.1.
 Requires moonc v1.0.0-rc3 or newer; tested with MoonBit CLI 0.1.20261218 and
 moonc v1.0.0-rc3+59b6157b9.
 Historical coverage figures use moonc v0.10.20+65efd5b93.
@@ -12,7 +14,7 @@ Historical coverage figures use moonc v0.10.20+65efd5b93.
 Run this command from a MoonBit module.
 
 ```bash
-moon add I3eg1nner/mbtfuzz@0.2.1
+moon add I3eg1nner/mbtfuzz@0.2.2
 ```
 
 Add this import to your package's `moon.pkg`.

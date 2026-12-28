@@ -22,7 +22,7 @@ moon -C regressions/semantics test --target wasm-gc
 
 ## 安装 Mooncakes 模块
 
-在已有 MoonBit 项目中运行 `moon add I3eg1nner/mbtfuzz@0.2.1`。可按[模块示例](moonbit/README.mbt.md)导入 `semantic` 包，验证两个后端输出相同但都不符合预期的情况。
+在已有 MoonBit 项目中运行 `moon add I3eg1nner/mbtfuzz@0.2.2`。可按[模块示例](moonbit/README.mbt.md)导入 `semantic` 包，验证两个后端输出相同但都不符合预期的情况。
 
 需要完整命令行工具和回归样例时，在克隆的仓库根目录执行以下命令。
 
