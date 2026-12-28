@@ -548,6 +548,50 @@ function sameInput(a, b) {
     a.p_d_token === b.p_d_token && a.p_s === b.p_s;
 }
 
+// A new input vector derived from an existing one.  This is the lane's first
+// mutator: the program stays, the inputs change, so different branches run and
+// a different part of it is dead code.  Boundary values are kept in the mix
+// because they are what the generator itself samples from.
+export function mutateInput(rng, input) {
+  const next = { ...input };
+  next.p_i = rng.chance(0.5)
+    ? rng.pick(RUNTIME_INTS)
+    : rng.int(-2147483648, 2147483648);
+  next.p_b = rng.chance(0.5) ? !input.p_b : rng.chance(0.5);
+  const token = rng.pick(RUNTIME_DOUBLE_TOKENS);
+  next.p_d = Number(token);
+  next.p_d_token = token;
+  next.p_s = rng.chance(0.5)
+    ? rng.pick(RUNTIME_STRINGS)
+    : `${input.p_s}${rng.pick(['!', '中', 'x', ''])}`;
+  return next;
+}
+
+// Two distinct vectors derived from `inputs`, as `generateCases` produces.
+export function mutateInputs(rng, inputs) {
+  const first = mutateInput(rng, inputs[0]);
+  let second = mutateInput(rng, inputs[1] ?? inputs[0]);
+  for (let attempt = 0; attempt < 8 && sameInput(first, second); attempt += 1) {
+    second = mutateInput(rng, inputs[0]);
+  }
+  return [first, second];
+}
+
+// A random, well-defined expression of `type` for dead-code poison.  It may
+// read the runtime parameters (they are in scope wherever a dead subtree is)
+// but no outer variables: the scope is empty, so the result is valid in any
+// position the dead subtree occupied.  Deterministic in `seed`.
+export function generatePoisonExpr(type, seed, depth = 2) {
+  const ctx = {
+    rng: createRng(seed),
+    varCounter: 0,
+    seed,
+    bias: 'mixed',
+    budget: 48,
+  };
+  return genExpr(ctx, type, depth, []);
+}
+
 export function generateCases(options = {}) {
   const limits = checkGenerationLimits(options);
   if (!limits.ok) throw new Error(limits.message);

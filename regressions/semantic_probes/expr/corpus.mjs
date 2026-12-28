@@ -11,8 +11,8 @@ import {
 import { join } from 'node:path';
 import { canonicalString } from './ast.mjs';
 import { MOON_MOD, MOON_PKG } from './emit.mjs';
+import { classifyEmiFailure } from './emi.mjs';
 import {
-  classifyExecutionFailure,
   compareProgramOutput,
   moonEnvironment,
   runMoonProgram,
@@ -108,14 +108,24 @@ export function saveCorpusEntry({
   return { saved: true, duplicate: false, id, path: dir };
 }
 
+// An evidence entry saved from an EMI program is classified with the same
+// trap-poison reading the campaign used, so a replayed abort is `emi_trap`
+// again instead of a generic execution error.
+function emiTrapPoison(entry) {
+  return Number(entry?.emi?.trapPoison ?? 0) > 0 || entry?.classification === 'emi_trap'
+    ? 1
+    : 0;
+}
+
 export function storedExecutionTarget(entry) {
   const failure = entry.failure ?? {};
   const classification = entry.classification ?? failure.classification ?? 'execution_error';
   let stage = failure.stage ?? entry.stage ?? null;
   if (!stage) {
-    const info = classifyExecutionFailure(
+    const info = classifyEmiFailure(
       failure.stderrExcerpt ?? entry.stderrExcerpt ?? '',
       failure.message ?? entry.message ?? '',
+      { trapPoison: emiTrapPoison(entry) },
     );
     stage = info.stage;
   }
@@ -134,9 +144,10 @@ function classifyReproduction(entry, judged, config, stdout, stderr) {
       ? judged.checks
       : (judged.expectedRows ?? entry.expectedRows?.length ?? 0));
   if (judged.executionError) {
-    const info = classifyExecutionFailure(
+    const info = classifyEmiFailure(
       judged.executionError.stderr,
       judged.executionError.message,
+      { trapPoison: emiTrapPoison(entry) },
     );
     const failure = {
       ...judged.executionError,

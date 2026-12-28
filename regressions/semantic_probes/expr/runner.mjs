@@ -10,6 +10,7 @@ import {
   MOON_PKG,
   buildProgram,
 } from './emit.mjs';
+import { canonicalValue, evaluateExpr } from './interpreter.mjs';
 
 export const ALL_TARGETS = ['wasm', 'wasm-gc', 'js', 'native'];
 export const ALL_MODES = ['debug', 'release'];
@@ -85,7 +86,7 @@ export function classifyExecutionError(stderr, message = '') {
   return classifyExecutionFailure(stderr, message).classification;
 }
 
-const LINE_RE = /^X (\S+) (C|R|A|F|G|L) (\d+) (\S+)$/;
+const LINE_RE = /^X (\S+) (C|R|A|F|G|L|E) (\d+) (\S+)$/;
 const DEFAULT_TIMEOUT = 120000;
 
 export function moonEnvironment() {
@@ -301,6 +302,40 @@ export function runProgram({ source, expectedRows, argTokens, config, timeout, e
 
 export function runCases({ cases, config, timeout, env }) {
   const built = buildProgram(cases);
+  return {
+    ...runProgram({
+      source: built.source,
+      expectedRows: built.expectedRows,
+      argTokens: built.argTokens,
+      config,
+      timeout,
+      env,
+    }),
+    source: built.source,
+    expectedRowsDetail: built.expectedRows,
+  };
+}
+
+// One case with one equivalence-modulo-inputs variant for `inputIndex`.  The
+// expectation is the original's value under that input, which is what makes
+// the variant's E row meaningful; `buildProgram` rejects a variant whose
+// recorded expectation differs.
+export function runSingleEmiCase({
+  ast,
+  variant,
+  type,
+  inputs,
+  caseId = '0',
+  inputIndex = 0,
+  config,
+  timeout,
+  env,
+}) {
+  const expected = canonicalValue(type, evaluateExpr(ast, {}, inputs[inputIndex]));
+  const emi = inputs.map((_, j) => (j === inputIndex
+    ? { ok: true, ast: variant, expected }
+    : null));
+  const built = buildProgram([{ id: caseId, type, ast, inputs, emi }], { contextCases: 0 });
   return {
     ...runProgram({
       source: built.source,

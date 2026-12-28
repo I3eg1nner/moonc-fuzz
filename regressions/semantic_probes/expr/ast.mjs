@@ -75,6 +75,12 @@ export function isWellDefinedAst(node) {
     case 'var':
       return typeof node.name === 'string' &&
         ['int', 'bool', 'double', 'string'].includes(node.type);
+    case 'trap':
+      // Equivalence-modulo-inputs poison; see emi.mjs.  It carries the type of
+      // the dead subtree it replaces and a site tag for the abort message.
+      // A dead subtree can be an array, so `intarray` is allowed here.
+      return typeof node.tag === 'string' &&
+        ['int', 'bool', 'double', 'string', 'intarray'].includes(node.type);
     case 'int_bin':
       if (!checkBinary()) return false;
       if (node.op === '/' || node.op === '%') {

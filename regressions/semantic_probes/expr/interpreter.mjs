@@ -106,7 +106,13 @@ function compare(op, a, b) {
   }
 }
 
-export function evaluateExpr(node, env, input) {
+// `observer` is optional and never changes the value: it only reports which
+// subtrees are evaluated (`visited`) and which are skipped by a branch
+// decision (`skipped`, called with the environment in force at that point).
+// The equivalence-modulo-inputs variant builder uses it to find code that the
+// chosen input never executes; every other caller omits it.
+export function evaluateExpr(node, env, input, observer = null) {
+  if (observer?.visited) observer.visited(node);
   switch (node.kind) {
     case 'lit':
       return node.value;
@@ -120,14 +126,18 @@ export function evaluateExpr(node, env, input) {
         throw new Error(`unbound variable ${node.name}`);
       }
       return env[node.name];
+    case 'trap':
+      // Only ever placed in code the chosen input does not execute.  Reaching
+      // it means the variant was not equivalent modulo that input.
+      throw new Error(`emi trap executed: ${node.tag ?? ''}`);
     case 'int_bin':
-      return intBinary(node.op, evaluateExpr(node.left, env, input),
-        evaluateExpr(node.right, env, input));
+      return intBinary(node.op, evaluateExpr(node.left, env, input, observer),
+        evaluateExpr(node.right, env, input, observer));
     case 'int_neg':
-      return wrapInt32(-BigInt(wrapInt32(evaluateExpr(node.arg, env, input))));
+      return wrapInt32(-BigInt(wrapInt32(evaluateExpr(node.arg, env, input, observer))));
     case 'dbl_bin': {
-      const a = evaluateExpr(node.left, env, input);
-      const b = evaluateExpr(node.right, env, input);
+      const a = evaluateExpr(node.left, env, input, observer);
+      const b = evaluateExpr(node.right, env, input, observer);
       switch (node.op) {
         case '+': return a + b;
         case '-': return a - b;
@@ -137,33 +147,47 @@ export function evaluateExpr(node, env, input) {
       }
     }
     case 'dbl_neg':
-      return -evaluateExpr(node.arg, env, input);
+      return -evaluateExpr(node.arg, env, input, observer);
     case 'not':
-      return !evaluateExpr(node.arg, env, input);
-    case 'and':
-      return evaluateExpr(node.left, env, input) &&
-        evaluateExpr(node.right, env, input);
-    case 'or':
-      return evaluateExpr(node.left, env, input) ||
-        evaluateExpr(node.right, env, input);
+      return !evaluateExpr(node.arg, env, input, observer);
+    case 'and': {
+      const a = evaluateExpr(node.left, env, input, observer);
+      if (!a) {
+        if (observer?.skipped) observer.skipped(node.right, a, env, input);
+        return a;
+      }
+      return evaluateExpr(node.right, env, input, observer);
+    }
+    case 'or': {
+      const a = evaluateExpr(node.left, env, input, observer);
+      if (a) {
+        if (observer?.skipped) observer.skipped(node.right, a, env, input);
+        return a;
+      }
+      return evaluateExpr(node.right, env, input, observer);
+    }
     case 'cmp':
       return compare(node.op,
-        evaluateExpr(node.left, env, input),
-        evaluateExpr(node.right, env, input));
+        evaluateExpr(node.left, env, input, observer),
+        evaluateExpr(node.right, env, input, observer));
     case 'concat':
-      return evaluateExpr(node.left, env, input) +
-        evaluateExpr(node.right, env, input);
+      return evaluateExpr(node.left, env, input, observer) +
+        evaluateExpr(node.right, env, input, observer);
     case 'str_len':
-      return evaluateExpr(node.arg, env, input).length;
-    case 'if':
-      return evaluateExpr(node.cond, env, input)
-        ? evaluateExpr(node.then, env, input)
-        : evaluateExpr(node.else, env, input);
+      return evaluateExpr(node.arg, env, input, observer).length;
+    case 'if': {
+      const taken = evaluateExpr(node.cond, env, input, observer);
+      const live = taken ? node.then : node.else;
+      const dead = taken ? node.else : node.then;
+      const value = evaluateExpr(live, env, input, observer);
+      if (observer?.skipped) observer.skipped(dead, value, env, input);
+      return value;
+    }
     case 'arr_lit':
-      return node.elems.map(item => wrapInt32(evaluateExpr(item, env, input)));
+      return node.elems.map(item => wrapInt32(evaluateExpr(item, env, input, observer)));
     case 'arr_at': {
-      const array = evaluateExpr(node.array, env, input);
-      const raw = wrapInt32(evaluateExpr(node.index, env, input));
+      const array = evaluateExpr(node.array, env, input, observer);
+      const raw = wrapInt32(evaluateExpr(node.index, env, input, observer));
       const len = array.length;
       if (len <= 0) throw new Error('arr_at on empty array');
       const m = raw % len;
@@ -171,27 +195,28 @@ export function evaluateExpr(node, env, input) {
       return wrapInt32(array[idx]);
     }
     case 'arr_len':
-      return evaluateExpr(node.array, env, input).length;
+      return evaluateExpr(node.array, env, input, observer).length;
     case 'arr_fold': {
-      const array = evaluateExpr(node.array, env, input);
-      let acc = evaluateExpr(node.init, env, input);
+      const array = evaluateExpr(node.array, env, input, observer);
+      let acc = evaluateExpr(node.init, env, input, observer);
       for (const el of array) {
         const inner = { ...env, [node.accVar]: acc, [node.elVar]: el };
-        acc = evaluateExpr(node.body, inner, input);
+        acc = evaluateExpr(node.body, inner, input, observer);
       }
       return acc;
     }
     case 'apply': {
-      const arg = evaluateExpr(node.arg, env, input);
+      const arg = evaluateExpr(node.arg, env, input, observer);
       const inner = { ...env, [node.fnVar]: arg };
-      return evaluateExpr(node.body, inner, input);
+      return evaluateExpr(node.body, inner, input, observer);
     }
     case 'loop': {
-      let acc = evaluateExpr(node.init, env, input);
-      const bound = loopBound(evaluateExpr(node.bound, env, input));
+      let acc = evaluateExpr(node.init, env, input, observer);
+      const bound = loopBound(evaluateExpr(node.bound, env, input, observer));
+      if (bound === 0 && observer?.skipped) observer.skipped(node.body, acc, env, input);
       for (let i = 0; i < bound; i++) {
         const inner = { ...env, [node.iVar]: i, [node.accVar]: acc };
-        acc = evaluateExpr(node.body, inner, input);
+        acc = evaluateExpr(node.body, inner, input, observer);
       }
       return acc;
     }

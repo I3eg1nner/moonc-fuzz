@@ -80,11 +80,15 @@ node --test scripts/semantic_campaign.test.mjs
 | `--out <目录>` | `out/semantic_campaign` | 隔离报告根目录 |
 | `--triage-store <目录>` | 环境变量或 `out/semantic_probes_triage` | triage 持久目录；优先级：CLI > `MBTFUZZ_TRIAGE_STORE`/`SEMANTIC_TRIAGE_STORE`/`TRIAGE_STORE` > 默认 |
 | `--run-id <id>` | 自动生成 | 已存在时拒绝覆盖，退出 2 |
+| `--no-emi` | 开启 | 仅 `expr`：关闭等价模输入（EMI）变体；开启时每个输入向量旁多一条 E 行，期望与同输入的 R 行相同，详见 [expr/README.md](../regressions/semantic_probes/expr/README.md) |
+| `--emi-poison <模式>` | `auto` | 仅 `expr`：EMI 毒化 `auto`、`trap`、`value` |
 
 选择包含 `expr` 的套件时，入口在开始运行前按 `expr/generator.mjs` 的
 `GENERATION_LIMITS` 校验 `count`/`depth`，超限配置直接退出 2 且不创建运行目录；
 选择包含 `typed` 时运行前校验 `count <= 128`，选择包含 `stdlib` 时校验
 `Math.ceil(count/10) <= 32`（即统一 `--count <= 320`）；未选择对应套件时不受该上限限制。
+`expr` 默认生成 EMI 变体，因此它的行数口径比历史报告多出 E 行；跨报告比较
+`expectedRows` 时要确认是否带 `--no-emi`。
 `numeric`/`strings` 不接收 `count`/`depth`；`typed`/`stdlib`/`coverage` 与 `expr`
 一样接收 `count`、`depth`、`seed`、`corpus`、`targets`、`modes`，但三个新套件始终只跑
 单轮（`roundsPolicy: single`）。`stdlib` 的 `count` 是每类数量（共 10 类、1..32），

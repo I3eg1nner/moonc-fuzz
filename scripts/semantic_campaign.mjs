@@ -133,6 +133,8 @@ const USAGE = `用法:
   --triage-store <目录>   triage 持久目录；也可用 MBTFUZZ_TRIAGE_STORE /
                           SEMANTIC_TRIAGE_STORE / TRIAGE_STORE，默认 out/semantic_probes_triage
   --run-id <id>           指定本次运行目录名；默认自动生成且不覆盖已有目录
+  --no-emi                仅 expr：关闭等价模输入（EMI）变体
+  --emi-poison <模式>     仅 expr：EMI 毒化 auto（默认）、trap、value
   -h, --help              显示帮助
 
 说明:
@@ -140,6 +142,7 @@ const USAGE = `用法:
   校验 Math.ceil(--count/${STDLIB_CATEGORY_COUNT}) <= ${STDLIB_COUNT_MAX}；未选择对应套件不受该上限限制。
   typed/stdlib/coverage 各单轮，corpus 分别传 <corpus>/<suite> 并携带各自 case.json 协议；
   expr 继续使用 <corpus> 原路径。numeric/strings 不接收 count/depth。
+  expr 默认生成 EMI 变体（E 行，期望与同输入的 R 行相同）；--no-emi 关闭。
   all 运行时 coverage 传 requireCompilerCoverage:false，缺失外部覆盖显式标 unknown
   且不计为已跟踪；单独 --suite coverage 保持严格校验。
   legacy 套件固定运行 wasm/wasm-gc/js/native 的 debug 和 release 共 8 个配置，
@@ -272,6 +275,8 @@ export function parseArgs(argv, context = {}) {
     out: null,
     triageStore: null,
     runId: null,
+    emi: true,
+    emiPoison: 'auto',
   };
 
   for (let i = 0; i < argv.length; i += 1) {
@@ -342,6 +347,15 @@ export function parseArgs(argv, context = {}) {
         raw.runId = takeValue();
         if (!/^[A-Za-z0-9_][A-Za-z0-9_.-]*$/.test(raw.runId)) {
           throw new ConfigError(`--run-id 格式无效: ${raw.runId}`);
+        }
+        break;
+      case '--no-emi':
+        raw.emi = false;
+        break;
+      case '--emi-poison':
+        raw.emiPoison = takeValue();
+        if (!['auto', 'trap', 'value'].includes(raw.emiPoison)) {
+          throw new ConfigError(`--emi-poison 必须是 auto、trap 或 value: ${raw.emiPoison}`);
         }
         break;
       default:
@@ -492,6 +506,8 @@ export function parseArgs(argv, context = {}) {
     requestedAll,
     stdlibCount,
     runId: raw.runId,
+    emi: raw.emi,
+    emiPoison: raw.emiPoison,
   };
 }
 
@@ -1387,6 +1403,12 @@ function rerunPairs(config) {
   if (config.triageStoreExplicit) {
     pairs.push(['--triage-store', config.triageStore]);
   }
+  if (!config.emi) {
+    pairs.push(['--no-emi']);
+  }
+  if (config.emiPoison !== 'auto') {
+    pairs.push(['--emi-poison', config.emiPoison]);
+  }
   pairs.push(['--out', config.outRoot]);
   return pairs;
 }
@@ -1896,6 +1918,11 @@ async function runGeneratedSuite({
       moduleOptions.depth = config.depth;
       if (isExpr && round > 0) moduleOptions.replay = false;
     }
+    if (isExpr) {
+      // Equivalence-modulo-inputs variants: E rows beside the runtime rows.
+      moduleOptions.emi = config.emi;
+      moduleOptions.poison = config.emiPoison;
+    }
     if (suite === 'coverage' && config.requestedAll) {
       moduleOptions.requireCompilerCoverage = false;
     }
@@ -2191,6 +2218,8 @@ export async function runCampaign(config, context = {}) {
       ),
       typedCountLimit: TYPED_COUNT_MAX,
       coverageRequireCompilerCoverage: config.requestedAll ? false : true,
+      exprEmi: config.emi,
+      exprEmiPoison: config.emiPoison,
       corpus: config.corpus,
       corpusIsAbsolute: true,
       corpusIsDefault: !config.corpusExplicit,

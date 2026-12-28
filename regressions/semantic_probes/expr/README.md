@@ -14,16 +14,11 @@ node regressions/semantic_probes/expr/index.mjs --self-test
 node regressions/semantic_probes/expr/self_test.mjs
 node --test regressions/semantic_probes/expr/expr.test.mjs
 node --test regressions/semantic_probes/expr/batch1.test.mjs
-# 独立入口：先在本地生成 #1416 失败证据到 /tmp/mbt-expr-1416（已知失败时退出非零）
-node regressions/semantic_probes/expr/index.mjs --seed 3000612512 --count 100 --depth 4 --targets js --modes release --corpus /tmp/mbt-expr-1416
-# 有界缩减本地 #1416 证据（把 x_... 换成本地上一步生成的证据目录名；默认输出到 expr/reductions/<id>，不修改原证据）
-node regressions/semantic_probes/expr/reduce_ice.mjs --evidence /tmp/mbt-expr-1416/x_... --out /tmp/mbt-ice-1416
-# CLI 回放本地证据（必现失败时退出非零）
-node regressions/semantic_probes/expr/index.mjs --replay-evidence /tmp/mbt-expr-1416/x_...
+# 独立入口：有界缩减已保存的 #1416 编译/链接失败证据（默认输出到 expr/reductions/<id>，不修改原证据）
+node regressions/semantic_probes/expr/reduce_ice.mjs --evidence x_f2179d5aef587eec7ec1 --out /tmp/mbt-ice-1416
+# CLI 回放已保存证据（必现失败时退出非零）
+node regressions/semantic_probes/expr/index.mjs --replay-evidence x_f2179d5aef587eec7ec1
 ```
-
-仓库不附带本机证据目录、语料目录或预置证据 ID；上述 `x_...` 指本地命令
-在 `--corpus` 目录下生成的 `x_<hash>` 证据子目录。
 
 默认配置为 `wasm,wasm-gc,js,native` × `debug,release` 八组，`seed=1`、`count=16`、`depth=3`。程序把 JSON 报告写到标准输出；`ok=false` 时命令行退出非零。临时目录使用操作系统临时目录，退出前清理，不写入仓库构建目录。
 
@@ -136,6 +131,146 @@ const report = await run({
 - 循环严格有界，所有求值确保终止。
 - `isWellDefinedAst` 强制整数 `/`、`%` 使用正字面量除数，Double `/` 使用非零有限字面量除数，数组非空；`ensureHasParam` 不会把运行时参数注入除数位置（若所有字面量都是受保护除数，则通过类型保持的条件分支引入参数）；`shrinkCandidates` 只接受通过该检查的候选。运行时输入、四类上下文变换和缩减候选都会在单测中批量验证。
 
+## 等价模输入（EMI）变体
+
+黑盒差分与独立参考都只能比较"算出来的值"。当编译器把一段本不该执行的代码也编译错了、而各后端与参考对活代码的取值又一致时，这两类 oracle 都看不见。EMI 变体补的是这一块：变体只在所选输入下与原式等价，编译器无法证明那段代码是死的。
+
+```bash
+node regressions/semantic_probes/expr/index.mjs --emi
+node regressions/semantic_probes/expr/index.mjs --emi --seed 1214 --count 64 --depth 4
+node regressions/semantic_probes/expr/index.mjs --emi --targets js,native --modes release --poison trap
+node regressions/semantic_probes/expr/index.mjs --emi --inject-fault auto   # 负控，必须失败
+node --test regressions/semantic_probes/expr/emi.test.mjs                  # 不调用 MoonBit
+```
+
+`scripts/semantic_campaign.mjs` 的 expr 套件默认开启（`--no-emi` 关闭，`--emi-poison auto|trap|value`）。
+
+做法（`emi.mjs`）：
+
+- 解释器带观察者求值（`evaluateExpr(node, env, input, observer)`，观察者不改变任何取值），记录该输入下从未执行的子树：`if` 未取的分支、`&&`/`||` 短路的右操作数、循环体一次都没跑。
+- 把死子树换成毒化。环境为空（不在循环、折叠、闭包体内）时用随机生成的同类型表达式（可读运行参数，可含循环、折叠、闭包、数组），并要求它在该输入下的取值与活分支不同；四次尝试都不满足时退回"与活分支取值不同的字面量"。处于重复作用域时用 `abort("emi:<站点>")`，因为那里的活取值不唯一，值毒化可能与某次迭代的活取值相同而漏报。`--poison value` 只用字面量，`--poison trap` 全部用中止。
+- 自证：变体必须由独立解释器在同一输入下求值得到原式的值，且不触达任何 trap，否则丢弃并计入 `rejected`。同一对象既在活位置又在死位置时（共享节点）不毒化，计入 `sharedSites`。
+- 死子树的类型可以是数组（变异器会造出分支是数组的 `if`）。数组没有规范值，不能用字面量或表达式毒化，一律用 trap。
+- 发射：每个变体一个函数 `case_N_e_j`，用与 `R j` 相同的命令行参数调用，输出 `X <case> E <j> <payload>`；E 行排在所有普通行之后，毒化被误执行时只会丢 EMI 行。
+
+判定与既有流程：
+
+- E 行与对应 R 行期望相同。值不符记 `value_mismatch`，走最小化 → 三次独立复验 → 语料 → 回放；最小化的对象是变体，且每个候选都必须重新通过解释器的"模输入等价"自证，否则丢弃（否则 E 行只是在比较两个不同的表达式）。
+- 程序在链接之后中止、本轮又存在 trap 毒化时记 `emi_trap`（证据 `abort_tag` 或 `runtime_abort`），不记 inconclusive；证据入语料，并重跑三次看是否稳定。
+- triage 把 `emi_trap` 归为 run 阶段，code 为 `emi_trap:site=<tag>`；E 行的 code 是 `value_mismatch:...:row=E:input=..`。
+
+负控：`--inject-fault auto` 毒化一个活叶子并保留原期望，整轮必须失败。
+
+实测（`moonc v1.0.0-rc3+59b6157b9`）：
+
+| 配置 | 输入向量 | 有死代码 | 死点 | 值毒化 | trap | 结果 |
+|---|---:|---:|---:|---:|---:|---|
+| seed 1214, count 64, depth 4, auto | 128 | 107 | 318 | 251 | 67 | 8 配置各 315 行，0 失败 |
+| seed 7, count 128, depth 5, trap | 256 | 223 | 1178 | 0 | 1178 | 8 配置各 623 行，0 失败 |
+
+边界：
+
+- 0 失败只说明这批变体上没有观察到不一致，不说明优化器正确。
+- 值毒化只保证与所选输入下活分支的取值不同，不保证在别的输入下也与原式不同。
+- `--poison value` 在重复作用域内没有这个保证，仅供实验；`auto` 是默认。
+- 共享节点会降低产量，本轮 128 个输入向量里有 3 个。
+- `emi_trap` 的最小化没有做：证据是整份程序，重跑三次只回答"是否稳定"。
+
+## 评测与语料设施
+
+三块，都是为后面的调度器和变异器准备的，不依赖编译器反馈。
+
+- `coverage.mjs`：静态特性覆盖。每个用例算出一组特性字符串：节点种类与运算符、分支结构
+  所在的作用域（`ctx:if@loop` 之类）、发射了哪些行种类、解释器为每个行算出的值的类别、
+  EMI 毒化种类与死点数量。`FeatureUniverse` 统计并只返回新增项。
+- `queue.mjs` 与 `index.mjs --interesting`：把"引入了新特性、且所有行都已验证"的用例写入
+  `<corpus>/interesting/`（`index.json` 记录插入顺序，`universe.json` 记录特性计数，上限
+  默认 1000，超限淘汰最旧）。任何配置出现执行错误、或存在无法归到某个用例的失败时，
+  本轮不入队。`--replay-interesting` 把队列作为一个程序重跑。
+- `bench.mjs`：多种子、固定 CPU 预算的对比。每个 (arm, seed) 单元用派生种子连续跑
+  `index.mjs`，直到该单元的 CPU 预算用完；CPU 取 GNU time 的 user+sys（含子进程）。
+  单元按确定性乱序执行，避免机器漂移偏向某个 arm。主指标是每 CPU 小时验证行数，另报
+  用例、变体、死点的每 CPU 小时数；与第一个 arm 做按种子配对的差，给中位数和 bootstrap
+  区间。
+
+```bash
+node regressions/semantic_probes/expr/index.mjs --emi --interesting --corpus /tmp/mbt-expr-q
+node regressions/semantic_probes/expr/index.mjs --replay-interesting --corpus /tmp/mbt-expr-q
+node regressions/semantic_probes/expr/bench.mjs --seeds 1,7,2026,1214,42 --budget-cpu 120 \
+  --count 32 --depth 4 --arms base,emi-auto,emi-trap,emi-value > /tmp/bench.json
+node --test regressions/semantic_probes/expr/step0.test.mjs
+```
+
+边界：
+
+- 静态特性不是编译器覆盖，只说明生成了哪些结构、算出了哪些类别的值。
+- bench 的预算是按单元计的，最后一轮会超出预算，所以不同 arm 的轮数本来就不同。
+- bench 把 `fatal`、`cli`、`limit` 一类我们自己的崩溃单独计入 `fatal` 列，并让整次 bench
+  以非零退出；它们不是编译器发现。
+- 种子少于 5 个时 bootstrap 区间没有统计意义，脚本会打印提醒。
+- interesting 队列是给调度器用的父本池，现在还没有调度器。
+
+## 编译器反馈与父本循环
+
+在静态特性之上加两个编译器侧信号，并让它们影响下一轮跑什么。
+
+- `feedback.mjs`：把一个用例编成小的库包（只带它用到的 helper，函数是 `pub fn`，优化器
+  不会当成未使用删掉），用 `moonc build-package` 以 `-O0` 和默认各编一次，比较两个 `.core`
+  的大小与摘要。约 30–40 ms 一个用例，不链接、不执行。
+  - `fired`：两个产物是否不同；`delta`：字节差；`diagnostics`：`[E####]` 诊断码；
+    `features`：`fb:*` 字符串；`energy`：`1 + log2(1 + delta/256)`，只在 fired 且变小时非零。
+  - 它不判断正确性。判定仍由独立解释器和 8 配置运行负责。
+- `index.mjs --feedback`：逐用例测反馈，写进报告和队列；队列条目的特性加上 `fb:*`，并记录
+  `feedback`（含能量）。
+- `index.mjs --parents N`：从 interesting 队列按能量取 N 个父本，用
+  `generator.mjs` 的 `mutateInput`/`mutateInputs` 换输入后并入本轮，占掉最后 N 个新用例的
+  位置；EMI 变体按新输入重建。
+
+```bash
+node regressions/semantic_probes/expr/index.mjs --emi --feedback --interesting --parents 8 \
+  --corpus /tmp/mbt-expr-q
+node --test regressions/semantic_probes/expr/step1.test.mjs
+```
+
+边界：
+
+- 能量只是调度权重，不是缺陷信号。
+- 小用例上 `fired` 几乎恒为真，区分度来自 `delta`；诊断码目前是常数噪声。
+- 反馈是每用例两次编译，不含链接与执行，所以看不到链接期和运行期行为。
+- `--parents` 只换输入，不改表达式；表达式变异是下一步。
+
+## 表达式变异器
+
+`mutate.mjs` 在类型化 AST 上做类型保持的变异，12 个算子：
+
+- 结构替换：`replace_same_type`（同一表达式里的同类型子树）、`splice_donor`（来自本轮其他
+  用例，只取只引用运行参数的子树，循环或 fold 的局部变量不会漏出去）；
+- 包装：`wrap_if_same`（两个分支相同）、`wrap_if_alt`（另一分支换成同类型表达式）、
+  `wrap_apply_dup`（经单参绑定把值用两次）、`wrap_loop`、`wrap_array_index`、`wrap_fold`；
+- 代数与字面量：`negate`、`commute`、`identity_bin`（`+0`、`+0.0`、`+""`、`|| false`）、
+  `literal_edge`（字面量换成边界值）。
+
+每个变异体要过三道独立检查，缺一不可：
+
+1. `typeOf`：结果类型与用例一致，操作数类型和作用域都对；
+2. `isWellDefinedAst`：除数是正字面量、数组非空；
+3. 独立解释器对每个输入向量求值不抛异常。
+
+不通过的算子直接丢弃，换下一个，所以一个写错的算子不会污染一轮。
+
+```bash
+node regressions/semantic_probes/expr/index.mjs --emi --feedback --interesting \
+  --parents 4 --mutate 4 --corpus /tmp/mbt-expr-q
+node --test regressions/semantic_probes/expr/step2.test.mjs
+```
+
+`--parents N --mutate M` 给每个父本做 M 个变异体（保留父本的输入），每轮至少留一个新用例；
+`--mutation-steps K` 让一个变异体最多叠加 K 个算子。
+
+边界：变异只保证类型正确、作用域正确、解释器可求值，不保证语义不变
+（`wrap_if_alt`、`negate`、`literal_edge`、`wrap_apply_dup` 等会改变取值）。
+变异体可以出现数组类型的分支或循环，EMI 侧对这类死子树只能用 trap。
+
 ## 常量折叠与运行时输入对照
 
 不使用 `.mbtx` 内嵌常量自比，而是为每个用例生成独立 MoonBit 可执行包，由 `@env.args()` 读取命令行标记 `@@MBT_EXPR_ARGS@@` 之后的参数：
@@ -197,11 +332,11 @@ const report = await run({
 
 ### #1416 编译失败的自动缩减入口
 
-`reduce_ice.mjs` 是独立、可有界执行的入口，只对已保存证据的源码和外部失败分类/阶段做匹配，不分析编译器内部。以下示例使用本地生成的证据目录（仓库不附带该证据）：
+`reduce_ice.mjs` 是独立、可有界执行的入口，只对已保存证据的源码和外部失败分类/阶段做匹配，不分析编译器内部：
 
 ```bash
 node regressions/semantic_probes/expr/reduce_ice.mjs \
-  --evidence /tmp/mbt-expr-1416/x_... \
+  --evidence x_f2179d5aef587eec7ec1 \
   --out /tmp/mbt-ice-1416
 ```
 
@@ -254,14 +389,14 @@ node regressions/semantic_probes/expr/index.mjs --seed 3000612512 --count 100 --
 => rc=1, checks=0, classification=toolchain_ice, stage=link, errorType=toolchain_ice,
    metrics.compile_failed=1, metrics.verified=0；原始证据保存到指定 corpus 目录
 
-node regressions/semantic_probes/expr/reduce_ice.mjs --evidence /tmp/mbt-expr-1416/x_... --out /tmp/mbt-ice-1416
+node regressions/semantic_probes/expr/reduce_ice.mjs --evidence x_f2179d5aef587eec7ec1 --out /tmp/mbt-ice-1416
 => rc=0, ok=true, target={classification:toolchain_ice, stage:link, config:js/release}
    reduced caseIds=[3], options={contextCases:0, includeConst:false},
    sourceLength=4067（原 248234）, verification=stable(3/3),
    crossVerification=7/7 配置 verified（2 条记录全部与独立解释器一致）,
    budget={evaluations:219, maxEvaluations:300, exhausted:false}
 
-node regressions/semantic_probes/expr/index.mjs --replay-evidence /tmp/mbt-expr-1416/x_...
+node regressions/semantic_probes/expr/index.mjs --replay-evidence x_f2179d5aef587eec7ec1
 => rc=1, status=reproduced, checks=0, metrics.compile_failed=1, stage=link, config=js/release
 ```
 
