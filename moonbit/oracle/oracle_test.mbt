@@ -209,3 +209,88 @@ test "native target mismatch is a skip, not an acceptance diff" {
   )
   assert_eq(@oracle.diff_class_name(@oracle.TargetMismatch), "TARGET_MISMATCH")
 }
+
+///|
+fn count_arg(argv : Array[String], flag : String) -> Int {
+  let mut n = 0
+  for a in argv {
+    if a == flag {
+      n += 1
+    }
+  }
+  n
+}
+
+///|
+/// An existing, empty directory: `core_files` then contributes nothing and the
+/// argv under test is exactly the fixed part plus the two paths.
+fn empty_bundle(tag : String) -> String {
+  // One directory per test, so a parallel test run cannot remove another
+  // test's bundle between `core_files` and the assertions.
+  let dir = "/tmp/mbtfuzz-oracle-optdiff-empty-" + tag
+  if !@fs.path_exists(dir) {
+    @fs.create_dir(dir) catch {
+      _ => ()
+    }
+  }
+  dir
+}
+
+///|
+test "opt-diff link argv: only the baseline arm carries -O0" {
+  let bundle = empty_bundle("wasm")
+  let o0 = @oracle.link_args_opt(
+    "wasm", bundle, "/core", "p", "/x/harness/moon.pkg", "a.core", "a.wasm", true,
+  )
+  let opt = @oracle.link_args_opt(
+    "wasm", bundle, "/core", "p", "/x/harness/moon.pkg", "b.core", "b.wasm", false,
+  )
+  assert_eq(count_arg(o0, "-O0"), 1)
+  assert_eq(count_arg(opt, "-O0"), 0)
+  assert_eq(o0.length(), opt.length() + 1)
+  // With `-O0` removed from the baseline arm, only the two paths differ.
+  let stripped : Array[String] = []
+  for a in o0 {
+    if a != "-O0" {
+      stripped.push(a)
+    }
+  }
+  assert_eq(stripped.length(), opt.length())
+  let mut differing = 0
+  for i in 0..<opt.length() {
+    if stripped[i] != opt[i] {
+      differing += 1
+    }
+  }
+  assert_eq(differing, 2)
+  assert_eq(count_arg(o0, "-wasi"), 1)
+  assert_eq(count_arg(opt, "-wasi"), 1)
+  @fs.remove_dir(bundle) catch {
+    _ => ()
+  }
+}
+
+///|
+test "link_args is the -O0 arm of link_args_opt" {
+  let bundle = empty_bundle("js")
+  let base = @oracle.link_args(
+    "js", bundle, "/core", "p", "/x/harness/moon.pkg", "a.core", "a.js",
+  )
+  let o0 = @oracle.link_args_opt(
+    "js", bundle, "/core", "p", "/x/harness/moon.pkg", "a.core", "a.js", true,
+  )
+  assert_eq(base, o0)
+  assert_eq(count_arg(base, "-O0"), 1)
+  // js links a module, so no -wasi.
+  assert_eq(count_arg(base, "-wasi"), 0)
+  @fs.remove_dir(bundle) catch {
+    _ => ()
+  }
+}
+
+///|
+test "artifact suffix follows the link target" {
+  assert_eq(@oracle.artifact_suffix("wasm"), ".wasm")
+  assert_eq(@oracle.artifact_suffix("wasm-gc"), ".wasm")
+  assert_eq(@oracle.artifact_suffix("js"), ".js")
+}

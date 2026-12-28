@@ -6,13 +6,19 @@ import {
 }
 
 // Values
+pub fn artifact_suffix(String) -> String
+
 pub async fn build_package(String, String, String, String, String, String, Int32) -> @exec.RunResult
+
+pub async fn build_package_opt(String, String, String, String, String, String, Int32, String, Bool) -> @exec.RunResult
 
 pub fn classify_diff(BackendResult, BackendResult) -> DiffClass
 
 pub fn diff_class_name(DiffClass) -> String
 
 pub async fn diff_native(String, String, String, String, String, String, String, String, String, String, Int32) -> DiffResult
+
+pub async fn diff_opt_levels(String, String, String, String, String, String, String, String, String, Int32, String) -> OptDiffResult
 
 pub async fn diff_program(String, String, String, String, String, String, String, String, String, String, String, Int32) -> DiffResult
 
@@ -21,6 +27,10 @@ pub fn is_native_target_mismatch(Int32, String) -> Bool
 pub async fn link(String, String, String, String, String, String, String, Int32) -> @exec.RunResult
 
 pub fn link_args(String, String, String, String, String, String, String) -> Array[String]
+
+pub fn link_args_opt(String, String, String, String, String, String, String, Bool) -> Array[String]
+
+pub async fn link_opt(String, String, String, String, String, String, String, String, String, Int32, Bool) -> @exec.RunResult
 
 pub fn outcomes_agree(String, Int32, String, String, Int32, String) -> Bool
 
@@ -72,6 +82,17 @@ pub struct DiffResult {
   js_digest : String
   wasm_len : Int64
   js_len : Int64
+}
+
+pub(all) struct OptDiffResult {
+  same : Bool
+  verdict : DiffClass
+  target : String
+  o0 : BackendResult
+  opt : BackendResult
+  artifacts_differ : Bool
+  o0_artifact_bytes : Int64
+  opt_artifact_bytes : Int64
 }
 
 pub(all) enum Stage {

@@ -165,6 +165,8 @@ fn std_flags(bundle : String) -> Array[String] {
 }
 
 ///|
+/// Build one package with `-O0`.  The argv lives in `build_package_opt` so the
+/// optimization-level differential cannot drift away from this baseline.
 pub async fn build_package(
   moonc : String,
   wd : String,
@@ -174,32 +176,9 @@ pub async fn build_package(
   all_pkgs : String,
   timeout_ms : Int32,
 ) -> @exec.RunResult {
-  let out = "out_" + target + ".core"
-  @exec.run(
-    moonc,
-    [
-      "build-package",
-      "in.mbt",
-      "-o",
-      out,
-      "-pkg",
-      pkg,
-      "-pkg-type",
-      "executable",
-      "-pkg-sources",
-      pkg + ":.",
-      "-target",
-      target,
-      "-g",
-      "-O0",
-      "-workspace-path",
-      ".",
-      "-all-pkgs",
-      all_pkgs,
-    ] +
-    std_flags(bundle),
-    wd,
-    timeout_ms,
+  build_package_opt(
+    moonc, wd, target, bundle, pkg, all_pkgs, timeout_ms, "out_" + target + ".core",
+    true,
   )
 }
 
@@ -227,6 +206,8 @@ fn core_files(bundle : String) -> Array[String] {
 }
 
 ///|
+/// `link-core` argv with `-O0`.  The argv itself lives in `link_args_opt` so the
+/// optimization-level differential cannot drift away from this baseline.
 pub fn link_args(
   target : String,
   bundle : String,
@@ -236,37 +217,9 @@ pub fn link_args(
   core_path : String,
   out_path : String,
 ) -> Array[String] {
-  let args : Array[String] = ["link-core"]
-  for c in core_files(bundle) {
-    args.push(c)
-  }
-  args.push(core_path)
-  args.push("-main")
-  args.push(pkg)
-  args.push("-o")
-  args.push(out_path)
-  // The fixture package only declares an executable. RC2 removed
-  // -pkg-config-path, while both RC1 and RC2 accept an explicit package type.
-  if pkg_config.has_suffix("/harness/moon.pkg") ||
-    pkg_config == "harness/moon.pkg" {
-    args.push("-pkg-type")
-    args.push("executable")
-  } else {
-    args.push("-pkg-config-path")
-    args.push(pkg_config)
-  }
-  args.push("-pkg-sources")
-  args.push(pkg + ":.")
-  args.push("-pkg-sources")
-  args.push("moonbitlang/core:" + core_dir)
-  args.push("-target")
-  args.push(target)
-  args.push("-g")
-  args.push("-O0")
-  if target == "wasm" {
-    args.push("-wasi")
-  }
-  args
+  link_args_opt(
+    target, bundle, core_dir, pkg, pkg_config, core_path, out_path, true,
+  )
 }
 
 ///|
@@ -280,20 +233,19 @@ pub async fn link(
   pkg_config : String,
   timeout_ms : Int32,
 ) -> @exec.RunResult {
-  let out = "out_" + target + (if target == "js" { ".js" } else { ".wasm" })
-  @exec.run(
+  let out = "out_" + target + artifact_suffix(target)
+  link_opt(
     moonc,
-    link_args(
-      target,
-      bundle,
-      core_dir,
-      pkg,
-      pkg_config,
-      "out_" + target + ".core",
-      out,
-    ),
     wd,
+    target,
+    bundle,
+    core_dir,
+    pkg,
+    pkg_config,
+    "out_" + target + ".core",
+    out,
     timeout_ms,
+    true,
   )
 }
 

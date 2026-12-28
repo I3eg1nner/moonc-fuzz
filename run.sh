@@ -9,12 +9,17 @@
 #   typer          T1 + T2 for every parseable input
 #   semantic-diff  T1 + T2 + wasm/js differential for every buildable input
 #   hybrid         T1 + sampled T2 + sampled T3 (default)
+#   runnable       semantic-diff on runnable seeds: templates by default, the
+#                  typed-IR deep lane, and the -O0 vs default differential.
+#                  The default corpus is core-library modules plus an empty
+#                  `fn main { () }`, so the semantic oracle has nothing to
+#                  compare there; this campaign gives it printing programs.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 
 usage() {
   cat <<'EOF'
-usage: ./run.sh [parser|typer|semantic-diff|hybrid] [workers] [seconds] [mode] [--triage]
+usage: ./run.sh [parser|typer|semantic-diff|hybrid|runnable] [workers] [seconds] [mode] [--triage]
        ./run.sh [mbt|pkg|mod|mbtmd|mbti|mbtx] [workers] [seconds] [--triage]
 
        ./run.sh doctor [campaign] [workers] [seconds] [mode]
@@ -27,6 +32,10 @@ environment:
   RUN_ID=         unique directory name below OUT
   P_DEEP=50       percent of parseable inputs sent to T2
   P_RUN=10        percent of buildable inputs sent to T3
+  DEEP_P=0        percent of iterations started from a type-valid IR program
+                  (runnable campaign default: 50)
+  OPT_DIFF=0      1 adds the same-target -O0 vs default differential to T3
+                  (runnable campaign default: 1)
   TRACE_T1=20     percent of eligible T1 inputs sampled for trace
   TRACE_T2=70     percent of eligible T2 inputs sampled for trace
   TRACE_T3=10     percent of buildable inputs sampled for link trace
@@ -107,7 +116,7 @@ if [ $# -gt 0 ]; then
       [[ $# -le 3 ]] || { usage >&2; exit 2; }
       MODE="$1"; WORKERS="${2:-48}"; DUR="${3:-600}"
       ;;
-    parser|typer|semantic-diff|hybrid)
+    parser|typer|semantic-diff|hybrid|runnable)
       [[ $# -le 4 ]] || { usage >&2; exit 2; }
       CAMPAIGN="$1"; WORKERS="${2:-48}"; DUR="${3:-600}"; MODE="${4:-mbt}"
       ;;
@@ -124,7 +133,12 @@ case "$CAMPAIGN" in
   typer)         P_DEEP="${P_DEEP:-100}"; P_RUN="${P_RUN:-0}" ;;
   semantic-diff) P_DEEP="${P_DEEP:-100}"; P_RUN="${P_RUN:-100}" ;;
   hybrid)        P_DEEP="${P_DEEP:-50}";  P_RUN="${P_RUN:-10}" ;;
+  runnable)      P_DEEP="${P_DEEP:-100}"; P_RUN="${P_RUN:-100}"
+                 OPT_DIFF="${OPT_DIFF:-1}"; DEEP_P="${DEEP_P:-50}"
+                 SEED_DIR="${SEED_DIR:-$ROOT/templates}" ;;
 esac
+OPT_DIFF="${OPT_DIFF:-0}"
+DEEP_P="${DEEP_P:-0}"
 
 OUT_DIR="${OUT:-$ROOT/out/mb_runs}"
 die() { echo "$*" >&2; exit 2; }
@@ -196,9 +210,13 @@ FUZZ_ARGS=(
   --trace-cpu "${TRACE_CPU:-25}"
   --baseline-seeds "${BASELINE_SEEDS:-8}"
   --seed-dir "${SEED_DIR:-}"
+  --deep-p "$DEEP_P"
   --qemu "${QEMU:-/tmp/AFLplusplus/afl-qemu-trace}"
   --body-only
 )
+if [ "$OPT_DIFF" = 1 ]; then
+  FUZZ_ARGS+=(--opt-diff)
+fi
 if [ "$TRIAGE" = 1 ]; then
   if [ -n "$TRIAGE_ONLY" ]; then
     FUZZ_ARGS+=(--triage-only "$TRIAGE_ONLY")

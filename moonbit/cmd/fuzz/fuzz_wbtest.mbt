@@ -122,6 +122,7 @@ fn trace_test_cfg() -> Config {
     rss_limit_mb: 0,
     baseline_trace_max_mb: 256,
     deep_p: 0.0,
+    opt_diff: false,
     triage_after: false,
     triage_only: "",
     emit_finding: "",
@@ -1326,4 +1327,15 @@ test "TEST_FAIL signature slug separates test names" {
   assert_true(a.contains("test|a|FAILED"))
   assert_true(b.contains("test|b|FAILED"))
   assert_false(@corpus.dir_slug(a) == @corpus.dir_slug(b))
+}
+
+///|
+test "opt-diff buckets: only Same is agreement, only Inconclusive is unknown" {
+  assert_eq(opt_diff_bucket(@oracle.Same), "same")
+  assert_eq(opt_diff_bucket(@oracle.Inconclusive), "inconclusive")
+  assert_eq(opt_diff_bucket(@oracle.SemanticDiff), "candidate")
+  assert_eq(opt_diff_bucket(@oracle.RuntimeDiff), "candidate")
+  assert_eq(opt_diff_bucket(@oracle.AcceptDiff), "candidate")
+  // An optimized-arm abort is a candidate, not an unknown.
+  assert_eq(opt_diff_bucket(@oracle.CompilerAbort), "candidate")
 }

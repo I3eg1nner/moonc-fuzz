@@ -28,6 +28,17 @@ report=$(jq -en --slurpfile plans manifest.json --slurpfile summaries summary.js
       if $v==1 then
         require_check($s.t3_ok == $s.same_nonempty + $s.same_without_nonempty_pair; "Same totals disagree"),
         require_check($s.same_nonempty <= $s.diff_nonempty; "Same output count exceeds nonempty count")
+      else empty end,
+      # Same-target -O0 vs default differential.  Absent in runs recorded before
+      # the campaign gained --opt-diff, so it is only checked when present.
+      if ($s|has("opt_diff_attempts")) then
+        require_check($s.opt_diff_attempts <= $s.diff_attempts; "opt-diff attempts exceed diff attempts"),
+        require_check($s.opt_diff_same + $s.opt_diff_inconclusive + $s.opt_diff_candidates == $s.opt_diff_attempts; "opt-diff verdict totals disagree"),
+        require_check($s.opt_diff_nonempty <= $s.opt_diff_attempts; "opt-diff nonempty exceeds attempts"),
+        require_check($s.opt_diff_same_nonempty <= $s.opt_diff_same; "opt-diff value-verified count exceeds Same count"),
+        require_check($s.opt_diff_same_nonempty <= $s.opt_diff_nonempty; "opt-diff value-verified count exceeds nonempty count"),
+        require_check($s.opt_diff_artifacts_differ <= $s.opt_diff_attempts; "opt-diff artifact changes exceed attempts"),
+        require_check($s.opt_diff_witnesses + $s.opt_diff_duplicates == $s.opt_diff_candidates; "opt-diff candidate totals disagree")
       else empty end
     else empty end
   ] as $errors |

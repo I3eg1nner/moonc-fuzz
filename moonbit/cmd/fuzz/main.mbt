@@ -120,6 +120,11 @@ struct Config {
   /// Percentage of iterations seeded from a type-valid IR program instead of
   /// a byte mutation.  This is the "deep queue" wired into the main campaign.
   mut deep_p : Double
+  /// After a T2-OK input, build+link+run the same target with `-O0` and with
+  /// the compiler default and compare the two runs.  The campaign's own
+  /// T2/T3 path is `-O0` everywhere, so without this an optimizer-only wrong
+  /// result cannot be observed at all.
+  mut opt_diff : Bool
   /// Run cmd/triage rules over the saved candidates at campaign end.
   mut triage_after : Bool
   /// Triages an existing findings tree and exits (used by the acceptance
@@ -199,6 +204,24 @@ struct Stats {
   t2_inputs : Map[String, Unit]
   t2_ok_inputs : Map[String, Unit]
   diff_inputs : Map[String, Unit]
+  /// Same-target `-O0` vs default-optimization differential (`--opt-diff`).
+  /// Deliberately separate from the cross-backend counters: both arms share
+  /// the target, the bundle and the runner, so a candidate here is an
+  /// optimizer candidate and must not be added to `finding_candidates`.
+  mut opt_diff_attempts : Int32
+  /// At least one arm printed something, so the comparison was about values.
+  mut opt_diff_nonempty : Int32
+  mut opt_diff_same : Int32
+  /// Both arms ran, agreed, and both printed: one value-verified comparison.
+  mut opt_diff_same_nonempty : Int32
+  mut opt_diff_inconclusive : Int32
+  mut opt_diff_candidates : Int32
+  /// The two linked artifacts are different bytes, i.e. the optimizer changed
+  /// the output at all.  A `Same` verdict with identical artifacts says
+  /// nothing about the optimizer.
+  mut opt_diff_artifacts_differ : Int32
+  mut opt_diff_witnesses : Int32
+  mut opt_diff_duplicates : Int32
 }
 
 ///|
@@ -258,6 +281,15 @@ fn stats_new() -> Stats {
     t2_inputs: Map([]),
     t2_ok_inputs: Map([]),
     diff_inputs: Map([]),
+    opt_diff_attempts: 0,
+    opt_diff_nonempty: 0,
+    opt_diff_same: 0,
+    opt_diff_same_nonempty: 0,
+    opt_diff_inconclusive: 0,
+    opt_diff_candidates: 0,
+    opt_diff_artifacts_differ: 0,
+    opt_diff_witnesses: 0,
+    opt_diff_duplicates: 0,
   }
 }
 
@@ -276,6 +308,13 @@ struct Progress {
   mut t3_target_mismatch : Int32
   mut diff_attempts : Int32
   mut diff_nonempty : Int32
+  mut opt_diff_attempts : Int32
+  mut opt_diff_nonempty : Int32
+  mut opt_diff_same : Int32
+  mut opt_diff_same_nonempty : Int32
+  mut opt_diff_inconclusive : Int32
+  mut opt_diff_candidates : Int32
+  mut opt_diff_artifacts_differ : Int32
   mut finding_candidates : Int32
   mut finding_duplicates : Int32
   mut crashes : Int32
@@ -304,6 +343,13 @@ fn progress_new() -> Progress {
     t3_target_mismatch: 0,
     diff_attempts: 0,
     diff_nonempty: 0,
+    opt_diff_attempts: 0,
+    opt_diff_nonempty: 0,
+    opt_diff_same: 0,
+    opt_diff_same_nonempty: 0,
+    opt_diff_inconclusive: 0,
+    opt_diff_candidates: 0,
+    opt_diff_artifacts_differ: 0,
     finding_candidates: 0,
     finding_duplicates: 0,
     crashes: 0,
@@ -2506,6 +2552,110 @@ fn save_diff(
 }
 
 ///|
+/// Which bucket one same-target optimization comparison falls into.  Only
+/// `Same` is agreement and only `Inconclusive` is "cannot tell"; every other
+/// class is a candidate, including `CompilerAbort`, which here means the
+/// optimized arm aborted where the `-O0` arm did not.  `TargetMismatch` cannot
+/// occur because both arms share the target.
+fn opt_diff_bucket(v : @oracle.DiffClass) -> String {
+  if v == @oracle.Same {
+    "same"
+  } else if v == @oracle.Inconclusive {
+    "inconclusive"
+  } else {
+    "candidate"
+  }
+}
+
+///|
+/// Persist one same-target optimization-level candidate.  The finding's stage
+/// is `opt_diff`; `cmd/triage` has no replay rule for it yet, so such a case
+/// is reported as schema-invalid/inconclusive instead of being promoted or
+/// dropped.  The record keeps both arms (stage, kind, rc, stdout, detail) and
+/// the artifact sizes, which is what a manual replay needs.
+fn save_opt_diff(
+  cfg : Config,
+  pb : PersistBudget,
+  r : @oracle.OptDiffResult,
+  src : String,
+  worker : Int32,
+) -> Bool {
+  let sig = @corpus.short_hash(
+    "optdiff|" +
+    r.target +
+    "|" +
+    @oracle.diff_class_name(r.verdict) +
+    "|" +
+    @oracle.stage_name(r.o0.stage) +
+    "|" +
+    @oracle.stage_name(r.opt.stage) +
+    "|" +
+    r.o0.kind +
+    "|" +
+    r.opt.kind +
+    "|" +
+    r.o0.rc.to_string() +
+    "|" +
+    r.opt.rc.to_string() +
+    "|" +
+    (if r.o0.truncated { r.o0.out_digest } else { r.o0.out }) +
+    "|" +
+    (if r.opt.truncated { r.opt.out_digest } else { r.opt.out }),
+  )
+  let b = StringBuilder()
+  b.write_string("{\"stage\":\"opt_diff\",\"kind\":\"OPT_DIFF\",\"verdict\":\"")
+  b.write_string(@oracle.diff_class_name(r.verdict))
+  b.write_string("\",\"signature\":\"")
+  b.write_string(@corpus.json_escape(sig))
+  b.write_string("\",\"status\":\"candidate")
+  b.write_string("\",\"target\":\"")
+  b.write_string(@corpus.json_escape(r.target))
+  b.write_string("\",\"o0_stage\":\"")
+  b.write_string(@oracle.stage_name(r.o0.stage))
+  b.write_string("\",\"opt_stage\":\"")
+  b.write_string(@oracle.stage_name(r.opt.stage))
+  b.write_string("\",\"o0_kind\":\"")
+  b.write_string(r.o0.kind)
+  b.write_string("\",\"opt_kind\":\"")
+  b.write_string(r.opt.kind)
+  b.write_string("\",\"o0_rc\":")
+  b.write_string(r.o0.rc.to_string())
+  b.write_string(",\"opt_rc\":")
+  b.write_string(r.opt.rc.to_string())
+  b.write_string(",\"o0_out\":\"")
+  b.write_string(@corpus.json_escape(r.o0.out))
+  b.write_string("\",\"opt_out\":\"")
+  b.write_string(@corpus.json_escape(r.opt.out))
+  b.write_string("\",\"o0_truncated\":")
+  b.write_string(if r.o0.truncated { "true" } else { "false" })
+  b.write_string(",\"opt_truncated\":")
+  b.write_string(if r.opt.truncated { "true" } else { "false" })
+  b.write_string(",\"o0_detail\":\"")
+  b.write_string(@corpus.json_escape(tail_text(r.o0.detail, 4000)))
+  b.write_string("\",\"opt_detail\":\"")
+  b.write_string(@corpus.json_escape(tail_text(r.opt.detail, 4000)))
+  b.write_string("\",\"artifacts_differ\":")
+  b.write_string(if r.artifacts_differ { "true" } else { "false" })
+  b.write_string(",\"o0_artifact_bytes\":")
+  b.write_string(r.o0_artifact_bytes.to_string())
+  b.write_string(",\"opt_artifact_bytes\":")
+  b.write_string(r.opt_artifact_bytes.to_string())
+  b.write_string(",\"worker\":")
+  b.write_string(worker.to_string())
+  b.write_string("}")
+  force_persist_source(cfg, pb, src)
+  @corpus.save_finding(
+    cfg.out,
+    "opt_diff",
+    "OPT_DIFF",
+    sig,
+    src,
+    b.to_string(),
+    "in.mbt",
+  )
+}
+
+///|
 fn output_lines(s : String) -> Array[String] {
   let out : Array[String] = []
   for line in s.split("\n") {
@@ -3732,6 +3882,56 @@ async fn worker(
             prog.finding_duplicates += 1
           }
         }
+        // Same target, two optimization levels.  This is the only place in the
+        // campaign where the compiler's default (optimized) path executes on a
+        // generated input; T2 and the cross-backend oracle are `-O0` only.
+        if cfg.opt_diff {
+          s.opt_diff_attempts += 1
+          prog.opt_diff_attempts += 1
+          let od = @oracle.diff_opt_levels(
+            moonc,
+            @stager.tool_path("moonrun"),
+            wd,
+            src,
+            pkg,
+            bundle,
+            join(@stager.moon_home(), "lib/core"),
+            join(join(cfg.root, "harness"), "moon.pkg"),
+            all_pkgs,
+            cfg.t2_timeout,
+            "wasm",
+          )
+          let o0_nonempty = od.o0.out.trim().char_length() > 0
+          let opt_nonempty = od.opt.out.trim().char_length() > 0
+          if o0_nonempty || opt_nonempty {
+            s.opt_diff_nonempty += 1
+            prog.opt_diff_nonempty += 1
+          }
+          if od.artifacts_differ {
+            s.opt_diff_artifacts_differ += 1
+            prog.opt_diff_artifacts_differ += 1
+          }
+          let bucket = opt_diff_bucket(od.verdict)
+          if bucket == "same" {
+            s.opt_diff_same += 1
+            prog.opt_diff_same += 1
+            if o0_nonempty && opt_nonempty {
+              s.opt_diff_same_nonempty += 1
+              prog.opt_diff_same_nonempty += 1
+            }
+          } else if bucket == "inconclusive" {
+            s.opt_diff_inconclusive += 1
+            prog.opt_diff_inconclusive += 1
+          } else {
+            s.opt_diff_candidates += 1
+            prog.opt_diff_candidates += 1
+            if save_opt_diff(cfg, pb, od, src, id) {
+              s.opt_diff_witnesses += 1
+            } else {
+              s.opt_diff_duplicates += 1
+            }
+          }
+        }
       }
     }
     if stats_admit(cfg, s.sigs) {
@@ -4298,14 +4498,26 @@ async fn save_coverage_state(
     @env.exit(77)
   }
   // Flush before rename; no per-fd fsync API is exposed here.
-  let _ = @exec.run("/bin/sh", ["-c", "sync"], out, 5000)
+  //
+  // `sync` and `mv` are executed directly instead of through `sh -c`.  The
+  // wall-clock guard kills only the direct child (`hard_cancel` signals one
+  // pid), so a shell wrapper left `sync` running after the campaign had
+  // exited; the supervisor then counted it as an orphan and reported the run
+  // as incomplete.  The budget is 30 s because a busy filesystem legitimately
+  // needs more than the old 5 s; on timeout the flush is dropped, and the
+  // rename below still publishes a complete file.
+  if @fs.path_exists("/usr/bin/sync") {
+    let _ = @exec.run("/usr/bin/sync", [], out, 30000)
+  } else if @fs.path_exists("/bin/sync") {
+    let _ = @exec.run("/bin/sync", [], out, 30000)
+  }
   // Atomic replace: header checksum is inside the renamed body.
-  let mv = @exec.run(
-    "/bin/sh",
-    ["-c", "mv -f \"$1\" \"$2\"", "sh", tmp, target],
-    out,
-    5000,
-  )
+  let mv_bin = if @fs.path_exists("/usr/bin/mv") {
+    "/usr/bin/mv"
+  } else {
+    "/bin/mv"
+  }
+  let mv = @exec.run(mv_bin, ["-f", tmp, target], out, 5000)
   if mv.rc != 0 {
     return false
   }
@@ -4491,6 +4703,20 @@ async fn monitor(
       prog.diff_attempts.to_string() +
       ",\"diff_nonempty\":" +
       prog.diff_nonempty.to_string() +
+      ",\"opt_diff_attempts\":" +
+      prog.opt_diff_attempts.to_string() +
+      ",\"opt_diff_nonempty\":" +
+      prog.opt_diff_nonempty.to_string() +
+      ",\"opt_diff_same\":" +
+      prog.opt_diff_same.to_string() +
+      ",\"opt_diff_same_nonempty\":" +
+      prog.opt_diff_same_nonempty.to_string() +
+      ",\"opt_diff_inconclusive\":" +
+      prog.opt_diff_inconclusive.to_string() +
+      ",\"opt_diff_candidates\":" +
+      prog.opt_diff_candidates.to_string() +
+      ",\"opt_diff_artifacts_differ\":" +
+      prog.opt_diff_artifacts_differ.to_string() +
       ",\"finding_candidates\":" +
       prog.finding_candidates.to_string() +
       ",\"finding_duplicates\":" +
@@ -4590,7 +4816,7 @@ fn parse_int(s : String, dflt : Int32) -> Int32 {
 fn main_usage() -> Unit {
   println("usage: fuzz [--root DIR] [--out DIR] [--workers N] [--duration S]")
   println(
-    "            [--p-deep X] [--p-run X] [--body-only] [--seed N] [--mode mbt|pkg|mod|mbtmd|mbti|mbtx] [--seed-dir DIR] [--fmt-check] [--native-diff] [--run-id ID] [--campaign NAME] [--qemu PATH] [--trace-t1 P] [--trace-t2 P] [--trace-t3 P] [--trace-workers N] [--trace-queue N] [--trace-max-mb M] [--trace-cpu P] [--baseline-seeds N] [--baseline-trace-max-mb M] [--edge-cap N] [--parent-cap N] [--persist-cap N] [--coverage-cap N] [--stats-cap N] [--no-edge-reward] [--rss-limit-mb N]",
+    "            [--p-deep X] [--p-run X] [--body-only] [--seed N] [--mode mbt|pkg|mod|mbtmd|mbti|mbtx] [--seed-dir DIR] [--fmt-check] [--native-diff] [--opt-diff] [--deep-p P] [--run-id ID] [--campaign NAME] [--qemu PATH] [--trace-t1 P] [--trace-t2 P] [--trace-t3 P] [--trace-workers N] [--trace-queue N] [--trace-max-mb M] [--trace-cpu P] [--baseline-seeds N] [--baseline-trace-max-mb M] [--edge-cap N] [--parent-cap N] [--persist-cap N] [--coverage-cap N] [--stats-cap N] [--no-edge-reward] [--rss-limit-mb N]",
   )
 }
 
@@ -4692,6 +4918,7 @@ async fn main {
     rss_limit_mb: 0,
     baseline_trace_max_mb: 256,
     deep_p: 0.0,
+    opt_diff: false,
     triage_after: false,
     triage_only: "",
     emit_finding: "",
@@ -4814,6 +5041,9 @@ async fn main {
     } else if a == "--deep-p" && i + 1 < args.length() {
       cfg.deep_p = percent_arg(args, i, "--deep-p").to_double() / 100.0
       i += 2
+    } else if a == "--opt-diff" {
+      cfg.opt_diff = true
+      i += 1
     } else if a == "--triage" {
       cfg.triage_after = true
       i += 1
@@ -5096,6 +5326,10 @@ async fn main {
     (if cfg.body_only { "true" } else { "false" }) +
     ",\"native_diff\":" +
     (if cfg.native_diff { "true" } else { "false" }) +
+    ",\"opt_diff\":" +
+    (if cfg.opt_diff { "true" } else { "false" }) +
+    ",\"deep_p\":" +
+    cfg.deep_p.to_string() +
     ",\"trace_t1\":" +
     cfg.trace_t1.to_string() +
     ",\"trace_t2\":" +
@@ -5189,6 +5423,15 @@ async fn main {
     total.t3_compiler_abort += r.t3_compiler_abort
     total.diff_attempts += r.diff_attempts
     total.diff_nonempty += r.diff_nonempty
+    total.opt_diff_attempts += r.opt_diff_attempts
+    total.opt_diff_nonempty += r.opt_diff_nonempty
+    total.opt_diff_same += r.opt_diff_same
+    total.opt_diff_same_nonempty += r.opt_diff_same_nonempty
+    total.opt_diff_inconclusive += r.opt_diff_inconclusive
+    total.opt_diff_candidates += r.opt_diff_candidates
+    total.opt_diff_artifacts_differ += r.opt_diff_artifacts_differ
+    total.opt_diff_witnesses += r.opt_diff_witnesses
+    total.opt_diff_duplicates += r.opt_diff_duplicates
     total.finding_candidates += r.finding_candidates
     total.finding_duplicates += r.finding_duplicates
     total.crashes += r.crashes
@@ -5340,6 +5583,24 @@ async fn main {
     diff_complete.to_string() +
     ",\"diff_nonempty\":" +
     total.diff_nonempty.to_string() +
+    ",\"opt_diff_attempts\":" +
+    total.opt_diff_attempts.to_string() +
+    ",\"opt_diff_nonempty\":" +
+    total.opt_diff_nonempty.to_string() +
+    ",\"opt_diff_same\":" +
+    total.opt_diff_same.to_string() +
+    ",\"opt_diff_same_nonempty\":" +
+    total.opt_diff_same_nonempty.to_string() +
+    ",\"opt_diff_inconclusive\":" +
+    total.opt_diff_inconclusive.to_string() +
+    ",\"opt_diff_candidates\":" +
+    total.opt_diff_candidates.to_string() +
+    ",\"opt_diff_artifacts_differ\":" +
+    total.opt_diff_artifacts_differ.to_string() +
+    ",\"opt_diff_witnesses\":" +
+    total.opt_diff_witnesses.to_string() +
+    ",\"opt_diff_duplicates\":" +
+    total.opt_diff_duplicates.to_string() +
     ",\"finding_candidates\":" +
     total.finding_candidates.to_string() +
     ",\"finding_duplicates\":" +
