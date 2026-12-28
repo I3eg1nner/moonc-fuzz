@@ -64,8 +64,19 @@ pub async fn build_package_opt(
   o0 : Bool,
 ) -> @exec.RunResult {
   let args : Array[String] = [
-    "build-package", "in.mbt", "-o", out_name, "-pkg", pkg, "-pkg-type", "executable",
-    "-pkg-sources", pkg + ":.", "-target", target, "-g",
+    "build-package",
+    "in.mbt",
+    "-o",
+    out_name,
+    "-pkg",
+    pkg,
+    "-pkg-type",
+    "executable",
+    "-pkg-sources",
+    pkg + ":.",
+    "-target",
+    target,
+    "-g",
   ]
   if o0 {
     args.push("-O0")
@@ -225,7 +236,7 @@ async fn opt_arm(
       len = r.stdout_full_len
     }
   }
-  { kind, rc, out, stage, detail, truncated, out_digest: digest, out_len: len }
+  { kind, rc, out, stage, detail, truncated, out_digest: digest, out_len: len, }
 }
 
 ///|

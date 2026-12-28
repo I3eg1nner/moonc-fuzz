@@ -177,7 +177,14 @@ pub async fn build_package(
   timeout_ms : Int32,
 ) -> @exec.RunResult {
   build_package_opt(
-    moonc, wd, target, bundle, pkg, all_pkgs, timeout_ms, "out_" + target + ".core",
+    moonc,
+    wd,
+    target,
+    bundle,
+    pkg,
+    all_pkgs,
+    timeout_ms,
+    "out_" + target + ".core",
     true,
   )
 }

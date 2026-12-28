@@ -211,7 +211,7 @@ test "native target mismatch is a skip, not an acceptance diff" {
 }
 
 ///|
-fn count_arg(argv : Array[String], flag : String) -> Int {
+fn count_arg(argv : Array[String], flag : String) -> Int32 {
   let mut n = 0
   for a in argv {
     if a == flag {
