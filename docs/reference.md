@@ -17,9 +17,11 @@ MoonBit。Python 参考实现和归档 pilot 在 `python-reference` 分支，不
 - 仓库：<https://github.com/I3eg1nner/moonc-fuzz>
 - 包：<https://mooncakes.io/docs/I3eg1nner/mbtfuzz>（`moon add I3eg1nner/mbtfuzz`）
 - 许可证：Apache-2.0
-- 当前门禁工具链：`moon 0.1.20261126 (ccd306a)`、`moonc v1.0.0-rc1+3c0520448`、
-  `moonrun 0.1.20261126`；历史复现数据固定在 `0.10.20`，1.0 重基线见
-  `findings/rebaseline_1_0.md`
+- 工具链：开发与 CI 验证要求 `moonc` 不低于 1.0.0-rc3，本仓库在
+  `moon 0.1.20261218 (6ec65ea)`、`moonc v1.0.0-rc3+59b6157b9`、
+  `moonrun 0.1.20261218` 上验证；`cmd/accept` 的 `toolchain_pinned` 门禁仍钉
+  `moon 0.1.20261126 (ccd306a)` / `moonc v1.0.0-rc1+3c0520448`；历史复现数据
+  固定在 `0.10.20`，1.0 重基线见 `findings/rebaseline_1_0.md`
 - 当前覆盖结果：`camlMoonc*` 函数符号 7,916 / 26,611 = 29.75%
 
 ## 1. 方法
@@ -43,8 +45,10 @@ MoonBit。Python 参考实现和归档 pilot 在 `python-reference` 分支，不
 
 ## 2. 快速开始
 
-需要 `moon`/`moonc`；当前门禁使用 1.0 RC1（`moonc v1.0.0-rc1+3c0520448`），
-历史数字来自 0.10.20。1.0 重基线见 `findings/rebaseline_1_0.md`。
+需要 `moon`/`moonc`，要求 `moonc` 不低于 1.0.0-rc3；本仓库在
+`moon 0.1.20261218` / `moonc v1.0.0-rc3+59b6157b9` 上验证。`cmd/accept` 的
+`toolchain_pinned` 门禁仍钉 1.0 RC1（`moonc v1.0.0-rc1+3c0520448`），历史数字
+来自 0.10.20。1.0 重基线见 `findings/rebaseline_1_0.md`。
 
 ```bash
 curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
@@ -329,11 +333,13 @@ moon run cmd/lspregress
 - `featuregen/`、`asyncgen/`：特性定向源生成器（native 布局矩阵、async 状态机矩阵）；
 - `lsp/`：LSP 帧/请求模型与结果分类（纯函数，29 个测试）。
 
-当前 386 个测试通过，`moon check` 无警告。GitHub Actions 在每次 push 和 PR
-上跑两个 job：`latest-canary` 用上游最新的工具链跑
-`moon check`/`build`/`test`/`fmt --check` 和最小示例；`pinned-evidence`
-是可选 job，只有在仓库变量 `MOONBIT_TOOLCHAIN_URL` 指向你可访问的同版本
-工具链时才运行，跑 `accept --profile ci` 的 11 项门禁；本地 `--profile core`
+本工作区 `moon test` 403 项通过（已发布的 0.2.1 树为 399 项），`moon check` 0
+error、35 warning（未使用 `--deny-warn`）。GitHub Actions 在每次 push 和 PR
+上跑 `latest-canary`（用上游最新的工具链跑 `moon check`/`build`/`test`/
+`fmt --check` 和最小示例）、`semantic-tests`（Node 语义套件）和可选的
+`pinned-evidence`；`pinned-evidence` 只有在仓库变量
+`MOONBIT_TOOLCHAIN_URL` 指向你可访问的同版本工具链时才运行，跑
+`accept --profile ci` 的 11 项门禁；本地 `--profile core`
 为 33 项，另外 3 项 trace 检查需要宿主机的 `afl-qemu-trace`。本仓库不再分发编译器归档。`cmd/regress` 覆盖 13 个回归 case（F1–F6 家族 12 个 + P1；含 F3 的第二 witness）；
 `cmd/accept` 是迁移验收门禁。MoonBit 实现与 accept 路径不含 `.py`；仓库仍有 20 个已跟踪 `.py`，仅限 vendored/复现/PoC 脚本，清单见 `findings/python_inventory.md`；新门禁/harness 不再新增 `.py`。独立参考实现和
 `syntax_boundary`、`olddiff`、`iface`、`typegen` 等归档 pilot 位于
@@ -386,8 +392,9 @@ moon run cmd/lspregress
 `THIRD_PARTY_NOTICES.md`）。上游 CDN 只提供 `latest`，所以干净机器复现需要
 你自行取得与 pin 一致的工具链：
 
-- 如果你已有当前 `latest` 对应的 `moon 0.1.20261126` /
+- `cmd/accept` 的 `toolchain_pinned` 门禁钉 `moon 0.1.20261126` /
   `moonc v1.0.0-rc1+3c0520448`，设置 `MOON_HOME` 后直接运行下面的验收命令；
+  在 rc3 上运行会把这一项判为 pin 不一致（该门禁尚未改钉）；
 - 历史 0.10.20 数据（F1–F6/P1 的原始测量）需要
   `moon 0.1.20261104` / `moonc v0.10.20+65efd5b93`；
 - 如果你只有本机安装，可以用 `scripts/archive_toolchain.sh` 生成本地归档，

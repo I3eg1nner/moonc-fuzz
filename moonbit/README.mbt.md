@@ -3,7 +3,8 @@
 This module provides the MoonBit libraries and command packages for
 [moonc-fuzz](https://github.com/I3eg1nner/moonc-fuzz). Version 0.2.1 includes
 the semantic verdict API and the typed IR, generator and reduction packages.
-Tested with MoonBit CLI 0.1.20261218 and moonc v1.0.0-rc3+59b6157b9.
+Requires moonc v1.0.0-rc3 or newer; tested with MoonBit CLI 0.1.20261218 and
+moonc v1.0.0-rc3+59b6157b9.
 Historical coverage figures use moonc v0.10.20+65efd5b93.
 
 ## Install the library
@@ -312,8 +313,9 @@ samples does not establish general compiler correctness or a complete IR.
 
 ## Measured results
 
-- Tests: 159 unit tests (`moon test`); GitHub Actions runs `moon check`,
-  `moon build`, `moon test`, `moon fmt --check` and the example on every push.
+- Tests: 403 unit tests (`moon test`) in this tree; GitHub Actions runs
+  `moon check`, `moon build`, `moon test`, `moon fmt --check` and the example
+  on every push.
 - `trace2funcs`: exact set equality with Python on three real traces
   (1,864 / 1,354 / 599 functions). Release native is about 4× faster on the
   101 MB check trace (0.48 s vs 1.80 s).

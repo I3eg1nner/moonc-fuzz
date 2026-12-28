@@ -9,7 +9,7 @@
 
 ## 第一次运行
 
-按[官方安装说明](https://www.moonbitlang.com/download)安装 MoonBit 工具链并确认 `moon` 在 PATH 中。下面这组测试只依赖 MoonBit 和自带的 core，无需下载语料、安装 QEMU 或切换到历史版本。
+按[官方安装说明](https://www.moonbitlang.com/download)安装 MoonBit 工具链并确认 `moon` 在 PATH 中，要求 `moonc` 不低于 1.0.0-rc3（`moon version --all` 可确认；本仓库在 `moon 0.1.20261218` / `moonc v1.0.0-rc3+59b6157b9` 上验证）。下面这组测试只依赖 MoonBit 和自带的 core，无需下载语料、安装 QEMU 或切换到历史版本。
 
 ```bash
 git clone https://github.com/I3eg1nner/moonc-fuzz.git
