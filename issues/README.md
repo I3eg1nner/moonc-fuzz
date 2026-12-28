@@ -115,3 +115,27 @@ issue 会人为拆开同一个根因。
 提交前经过两轮 Codex 审查：第一轮判 No-Go 并指出三处阻塞（BOM 分帧长度写错、
 与 ocaml-lsp#1330 的关系描述失实、`never reads` 等超出证据的措辞），全部修正后
 第二轮判 Go。审稿记录见 `findings/codex_lsp_review.md` 的提交说明段。
+
+## 新草稿（待提交）
+
+`11-js-debug-link-not-found.md`：js/debug 的 `moonc link-core` `Error: Not_found`
+ICE，抛出点 `Stdlib__In_channel.input_all` ← `Moonc.Js_printer.with_sloc`。
+单文件包（29 行，含空行）与只把 `|| false` 换成 `&& false` 的对照都在草稿里；
+8 配置矩阵、js/debug 3/3、`moon build` 与改文件名同样复现；0.10.20 与 RC2 未复现。
+
+与 #1416 的关系：同一程序在 js/release 的抛出点（`Stdlib__Sys.getenv_opt` ←
+`Moonc.Driver_util.link_core`）与本仓库为 #1416 保留的最小样例在本工具链上的相同，
+js/debug 这一支（`Stdlib__In_channel.input_all` ← `Moonc.Js_printer.with_sloc`）不同。
+草稿只写这一观察，不写根因，也不替 #1416 归因抛出点。
+
+来源是 expr 通道的 EMI 长跑，见
+[`findings/candidate_js_debug_link_ice.md`](../findings/candidate_js_debug_link_ice.md)。
+没有对应的 `poc/` 目录，源码内联在草稿与 findings 里。**尚未提交**，`filed` 为空。
+
+去重（独立复核的检索结果，2026-12-25）：`with_sloc`、`Js_printer`、`input_all` 在
+`moonbit-docs` 与 org 范围内没有同签名 issue；带 `link-core` + `Not_found` 的只有
+#1416 和已关闭的 #1121（native/c）。
+
+提交前复核：两轮独立复核均判 No-Go（第一轮 4 个阻塞项，第二轮 1 个措辞问题），均已修正，
+记录见
+[`findings/issue_draft_review_js_debug.md`](../findings/issue_draft_review_js_debug.md)。

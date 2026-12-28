@@ -1,0 +1,256 @@
+{
+  "generatedAt": "2026-12-18T08:02:35.453Z",
+  "note": "Baseline run on current toolchain; no hard numeric failures or reference disagreements. Allowed NaN payload/sign variations are counted, not treated as defects.",
+  "toolchain": "moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon\nmoonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc\nmoonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun",
+  "seed": 20261218,
+  "targets": [
+    "wasm",
+    "wasm-gc",
+    "js",
+    "native"
+  ],
+  "modes": [
+    "debug",
+    "release"
+  ],
+  "ok": true,
+  "checks": 29032,
+  "uniqueChecks": 3629,
+  "checksPerConfig": 3629,
+  "passedChecks": 29032,
+  "configs": {
+    "total": 8,
+    "passed": 8,
+    "failed": 0
+  },
+  "observations": {
+    "maxMathUlp": 1,
+    "nanPayloadVariations": 1410,
+    "ambiguityCount": 0
+  },
+  "coverage": {
+    "checksByGroup": {
+      "binary": 2530,
+      "unary": 392,
+      "chain": 38,
+      "convert": 508,
+      "math": 161
+    },
+    "fusedSeparateVsFmaWitnesses": 2,
+    "fmodVsIeeeRemainderWitnesses": 42,
+    "nanExpectedChecks": 464,
+    "toleranceChecks": 161,
+    "contractPolicy": {
+      "hardErrors": [
+        "wrong numeric bit pattern for finite/infinity/signed zero",
+        "wrong integer conversion result",
+        "wrong NaN classification",
+        "remainder semantics differs from documented fmod-style Mod",
+        "complex-math result exceeds documented ULP tolerance"
+      ],
+      "contractAmbiguities": [
+        "NaN sign/payload differences are accepted (IEEE permits)",
+        "multiply-add contraction is recorded separately, not a hard failure, when it matches fused FMA and docs do not specify contraction",
+        "non-correctly-rounded libm last bits are compared with tolerance"
+      ]
+    }
+  },
+  "references": {
+    "builtin": {
+      "available": true,
+      "provider": "builtin-exact-bigint",
+      "version": "1"
+    },
+    "softfloat": {
+      "provider": "berkeley-softfloat-3e",
+      "version": "3e",
+      "available": true,
+      "source": "official-release-3e-zip",
+      "url": "https://www.jhauser.us/arithmetic/SoftFloat-3e.zip",
+      "sha256": "21130ce885d35c1fe73fc1e1bf2244178167e05c6747cad5f450cc991714c746",
+      "fetched": false,
+      "built": false,
+      "requests": 2800,
+      "crossCheckDisagreements": 0
+    },
+    "mpfr": {
+      "available": true,
+      "provider": "libmpfr",
+      "version": "4.1.0",
+      "requestedProvider": "libmpfr",
+      "requests": 161,
+      "toleranceUlp": {
+        "f32": 8,
+        "f64": 4
+      },
+      "providerUsed": "libmpfr"
+    },
+    "referenceDisagreements": []
+  },
+  "selfTest": {
+    "ok": true,
+    "cases": [
+      "exact-bigint-model-vectors",
+      "softfloat-hash-verification-negative",
+      "seeded-case-generation",
+      "baseline-all-configurations",
+      "common-wrong-value-caught",
+      "record-integrity-failures",
+      "conversion-error-caught",
+      "nan-payload-allowance-no-false-positive",
+      "math-tolerance-boundary",
+      "remainder-semantics-distinction",
+      "fused-rounding-ambiguity-vs-hard-error",
+      "reference-disagreement-fail-closed"
+    ],
+    "checks": 12
+  },
+  "failures": [],
+  "ambiguities": [],
+  "runs": [
+    {
+      "target": "wasm",
+      "mode": "debug",
+      "ok": true,
+      "counts": {
+        "expected": 3629,
+        "validRecords": 3629,
+        "passed": 3629,
+        "failures": 0,
+        "ambiguities": 0,
+        "missing": 0,
+        "duplicate": 0,
+        "malformed": 0,
+        "unknown": 0,
+        "nanPayloadVariations": 178,
+        "maxMathUlp": 1
+      }
+    },
+    {
+      "target": "wasm",
+      "mode": "release",
+      "ok": true,
+      "counts": {
+        "expected": 3629,
+        "validRecords": 3629,
+        "passed": 3629,
+        "failures": 0,
+        "ambiguities": 0,
+        "missing": 0,
+        "duplicate": 0,
+        "malformed": 0,
+        "unknown": 0,
+        "nanPayloadVariations": 178,
+        "maxMathUlp": 1
+      }
+    },
+    {
+      "target": "wasm-gc",
+      "mode": "debug",
+      "ok": true,
+      "counts": {
+        "expected": 3629,
+        "validRecords": 3629,
+        "passed": 3629,
+        "failures": 0,
+        "ambiguities": 0,
+        "missing": 0,
+        "duplicate": 0,
+        "malformed": 0,
+        "unknown": 0,
+        "nanPayloadVariations": 178,
+        "maxMathUlp": 1
+      }
+    },
+    {
+      "target": "wasm-gc",
+      "mode": "release",
+      "ok": true,
+      "counts": {
+        "expected": 3629,
+        "validRecords": 3629,
+        "passed": 3629,
+        "failures": 0,
+        "ambiguities": 0,
+        "missing": 0,
+        "duplicate": 0,
+        "malformed": 0,
+        "unknown": 0,
+        "nanPayloadVariations": 178,
+        "maxMathUlp": 1
+      }
+    },
+    {
+      "target": "js",
+      "mode": "debug",
+      "ok": true,
+      "counts": {
+        "expected": 3629,
+        "validRecords": 3629,
+        "passed": 3629,
+        "failures": 0,
+        "ambiguities": 0,
+        "missing": 0,
+        "duplicate": 0,
+        "malformed": 0,
+        "unknown": 0,
+        "nanPayloadVariations": 171,
+        "maxMathUlp": 1
+      }
+    },
+    {
+      "target": "js",
+      "mode": "release",
+      "ok": true,
+      "counts": {
+        "expected": 3629,
+        "validRecords": 3629,
+        "passed": 3629,
+        "failures": 0,
+        "ambiguities": 0,
+        "missing": 0,
+        "duplicate": 0,
+        "malformed": 0,
+        "unknown": 0,
+        "nanPayloadVariations": 171,
+        "maxMathUlp": 1
+      }
+    },
+    {
+      "target": "native",
+      "mode": "debug",
+      "ok": true,
+      "counts": {
+        "expected": 3629,
+        "validRecords": 3629,
+        "passed": 3629,
+        "failures": 0,
+        "ambiguities": 0,
+        "missing": 0,
+        "duplicate": 0,
+        "malformed": 0,
+        "unknown": 0,
+        "nanPayloadVariations": 178,
+        "maxMathUlp": 1
+      }
+    },
+    {
+      "target": "native",
+      "mode": "release",
+      "ok": true,
+      "counts": {
+        "expected": 3629,
+        "validRecords": 3629,
+        "passed": 3629,
+        "failures": 0,
+        "ambiguities": 0,
+        "missing": 0,
+        "duplicate": 0,
+        "malformed": 0,
+        "unknown": 0,
+        "nanPayloadVariations": 178,
+        "maxMathUlp": 1
+      }
+    }
+  ]
+}

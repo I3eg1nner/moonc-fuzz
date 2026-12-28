@@ -1,9 +1,28 @@
 # Float 字面量核查记录（2026-12-15）
 
+## RC2 编译器内部错误
+
+在临时的独立 MoonBit 包中检查浮点字面量时，`moon run . --target js` 在
+`moonc build-package` 阶段失败，未进入用户程序。编译器输出节选如下。
+
+```text
+Oops, the compiler has encountered an unexpected situation.
+This is a bug in the compiler.
+Error: float_of_string
+moonc version: v1.0.0-rc2+ca74ebe6d
+```
+
+该次错误来自编译器进程。即使语法不受支持，正常结果也应是源码诊断。
+此处记录一次观测，不推断受影响版本范围、具体触发条件、复现率或独立根因。
+本仓库已跟踪的文件、findings 和 oracle_cases 的提交历史以及 GitHub
+moonbitlang 组织公开 issue/PR 中按 `float_of_string` 检索未找到匹配。
+关键词查重无法排除其他描述下的重复问题。未向上游提交。
+
 ## 单独的数值一致性候选
 
 [独立程序](../regressions/float_literal_rounding/main.mbt) 可正常编译执行。
 它比较同一正整数直接作为 Float 字面量和从 UInt64 转换的结果。
+此程序只复现数值差异，不复现上面的编译器内部错误。
 
 ```sh
 moon -C regressions/float_literal_rounding run . --target wasm-gc
