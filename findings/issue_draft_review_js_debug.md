@@ -102,3 +102,15 @@ repro 在 js/debug 3/3 ICE，栈顶两帧与 RC3 相同（`Stdlib__In_channel.in
 `Moonc.Js_printer.with_sloc` 调用）；js/release 同样 ICE（`Stdlib__Sys.getenv_opt`
 由 `Moonc.Driver_util.link_core` 调用）；其余 6 个配置输出 `5`；对照 8/8 输出 `5`；
 `moon build --target js` 退出码 255。草稿的 Environment 已按此更新，dev 仍未测。
+
+## 提交前精简（2026-12-28）
+
+提交前按维护者要求把草稿的 Notes 精简为两条：与 #1416 的关系（js/release 抛出点相同、
+debug 不同）和缩减时验证过的三类变体。6 条"必需元素"清单、Outcomes 段和"不声称根因"
+一句从草稿删除，完整记录保留在
+[`findings/candidate_js_debug_link_ice.md`](candidate_js_debug_link_ice.md) 的
+"必需元素"一节。同时去掉上游 `ice.md` 模板没有的 `moonc` label，把 dev 一项改为
+"安装器不提供 dev（HTTP 403），已改测 nightly"，并把
+"On these three versions it appears between rc2 and rc3." 改为
+"Across these versions the regression appears between rc2 and rc3."。
+精简后的文本没有再经过独立复核。

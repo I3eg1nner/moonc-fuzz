@@ -203,6 +203,7 @@ for m in "" "--release"; do rm -rf _build; moon run . --target js $m; done
 
 ## 待定
 
-- dev 构建上的表现（nightly 已于 2026-12-28 补测，仍复现）。
+- dev 构建上的表现：安装器的 `dev` 版本当前不提供（HTTP 403），已改测 nightly
+  （2026-12-25），仍复现。
 - 上报方式：新 issue（栈顶两帧与 #1416 不同），还是先请上游判断。
 - 后续：ICE 的 triage 签名可以带上栈顶帧，否则 `link-core:Not_found` 会把不同缺陷并在一起。

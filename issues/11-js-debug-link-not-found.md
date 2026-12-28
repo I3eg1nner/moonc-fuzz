@@ -1,6 +1,6 @@
 ---
 title: "ICE: js/debug link-core raises Not_found at In_channel.input_all from Js_printer.with_sloc"
-labels: bug, ICE, moonc
+labels: bug, ICE
 tracker: moonbitlang/moonbit-docs (ice.md)
 filed:
 ---
@@ -109,8 +109,8 @@ prints `5`.
 - Not reproduced with moonc v0.10.20+65efd5b93 (moon 0.1.20261104) or
   v1.0.0-rc2+ca74ebe6d (moon 0.1.20261207): all eight target/mode
   combinations print `5`, for the reproducer and for the control, and
-  `moon build --target js` exits 0. On these three versions it appears
-  between rc2 and rc3.
+  `moon build --target js` exits 0. Across these versions the regression
+  appears between rc2 and rc3.
 - Still reproduced on the current nightly, moonc
   v1.0.0-rc3+c15c49a0e-nightly (2026-12-25, moon 0.1.20261224): js/debug
   fails 3/3 with `Not_found` raised at `Stdlib__In_channel.input_all` from
@@ -118,7 +118,9 @@ prints `5`.
   from `Moonc.Driver_util.link_core`; the other six combinations print `5`;
   the control prints `5` on all eight; `moon build --target js` exits 255.
   The `latest` channel currently serves the rc3 build above.
-- dev builds: not tested
+- dev channel: the installer's `dev` version is not served (HTTP 403 from
+  `binaries/dev/moonbit-linux-x86_64.tar.gz`); the `nightly` channel was
+  tested instead and still reproduces, as described above
 
 `moon version --all`
 
@@ -156,32 +158,10 @@ moonc version: v1.0.0-rc3+59b6157b9
 ### Notes
 
 - In js/release the same program fails with a different ICE: `Not_found`
-  raised at `Stdlib__Sys.getenv_opt` from `Moonc.Driver_util.link_core`. On
-  this toolchain the minimal sample from issue #1416
-  (<https://github.com/moonbitlang/moonbit-docs/issues/1416>) fails in
-  js/release at the same two frames (3/3); the debug failure above has a
-  different raise site. That sample currently prints `2` on 7 of 8
-  configurations and still fails in js/release.
-- The program was reduced from a generated test program. Each of the following
-  is required for the js/debug ICE (this is what was tested, not a claim of
-  completeness); removing any one of them stops it:
-  - the condition is itself an `if` expression whose else-branch holds the
-    `||` (using only that else-branch, or `p_b` alone, prints `5`);
-  - the `||` has a constant right operand (`false` and `true` both reproduce;
-    `|| p_b` and `&& false` do not);
-  - the outer loop's bound comes from a call that folds over an array (a
-    literal bound does not reproduce; a named function instead of the closure,
-    and a fold specialized to `Int32`, both still reproduce);
-  - the fold's initial value is a block containing a `while` loop (a plain
-    block does not reproduce; the loop body does not have to assign anything);
-  - the outer `while` loop exists (its body does not have to assign the
-    accumulator);
-  - the function is called from `main`.
-
-  Outcomes: the variants of the first four that stop the ICE print `5`.
-  Removing the outer loop prints `5` once the then-unused `mut` on `acc` is
-  dropped as well; with `mut` kept it does not compile (`unused_mut` is an
-  error on this toolchain). With `case_0` no longer called from `main` the
-  package builds and prints nothing.
-- This report does not claim a root cause; it does not say what `with_sloc` is
-  reading.
+  raised at `Stdlib__Sys.getenv_opt` from `Moonc.Driver_util.link_core`, the
+  same raise site as the minimal sample from issue #1416
+  (<https://github.com/moonbitlang/moonbit-docs/issues/1416>) in js/release.
+  The debug failure above has a different raise site.
+- The program was reduced from a generated test program; replacing the loop
+  bound with a literal, dropping the `while` from the fold's initial value, or
+  changing the `||` right operand to `p_b` each stop the ICE.
