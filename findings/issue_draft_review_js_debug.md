@@ -109,7 +109,8 @@ repro 在 js/debug 3/3 ICE，栈顶两帧与 RC3 相同（`Stdlib__In_channel.in
 debug 不同）和缩减时验证过的三类变体。6 条"必需元素"清单、Outcomes 段和"不声称根因"
 一句从草稿删除，完整记录保留在
 [`findings/candidate_js_debug_link_ice.md`](candidate_js_debug_link_ice.md) 的
-"必需元素"一节。同时去掉上游 `ice.md` 模板没有的 `moonc` label，把 dev 一项改为
+"必需元素"一节。labels 保持 `bug, ICE, moonc`（上游确有 `moonc` label，`issues/README.md` 要求编译器类
+加上；曾一度按模板预填的 labels 去掉，随后改回），把 dev 一项改为
 "安装器不提供 dev（HTTP 403），已改测 nightly"，并把
 "On these three versions it appears between rc2 and rc3." 改为
 "Across these versions the regression appears between rc2 and rc3."。

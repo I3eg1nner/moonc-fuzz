@@ -1,6 +1,6 @@
 ---
 title: "ICE: js/debug link-core raises Not_found at In_channel.input_all from Js_printer.with_sloc"
-labels: bug, ICE
+labels: bug, ICE, moonc
 tracker: moonbitlang/moonbit-docs (ice.md)
 filed:
 ---
